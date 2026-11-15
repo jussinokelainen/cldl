@@ -203,7 +203,6 @@ pub fn list_commands() {
         "generate-configs",
         "init",
         "list",
-        "ls",
         "relocate",
         "remove",
         "rename",
