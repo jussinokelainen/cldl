@@ -1,0 +1,32 @@
+# Maintainer: Jussi Nokelainen <jussinoke@gmail.com>
+pkgname='cldl-rs-git'
+pkgver=r81.2fc0e5f
+pkgrel=1
+pkgdesc='Directory based cli todo lists (Rust implementation)'
+arch=('x86_64')
+url="https://gitlab.internal.nokehub.net/jussinokelainen/cldl-rs"
+license=('AGPL-3.0-only')
+depends=('glibc' 'gcc-libs' 'less')
+makedepends=('git' 'rust' 'cargo')
+provides=('cldl')
+conflicts=('cldl' 'cldl-git')
+source=("$pkgname::git+ssh://git@gitlab.internal.nokehub.net:222/jussinokelainen/cldl-rs.git")
+options=('!debug')
+sha256sums=('SKIP')
+
+pkgver() {
+	cd "$pkgname"
+	printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+	cd "$pkgname"
+	cargo build --release --locked
+}
+
+package() {
+	cd "$pkgname"
+	install -Dm755 target/release/cldl "$pkgdir/usr/bin/cldl"
+	install -Dm644 default_config.toml "$pkgdir/usr/share/cldl/default_config.toml"
+	install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

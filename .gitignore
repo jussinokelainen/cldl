@@ -1,0 +1,18 @@
+# Built binaries
+build/
+target/
+
+pkgbuild/arch/pkg/
+pkgbuild/arch/src/
+pkgbuild/void/void-packages/
+
+# Built packages
+pkgbuild/arch/*.pkg.tar.*
+pkgbuild/debian/*.deb
+
+# Cloned repositories
+pkgbuild/arch/cldl-git/
+pkgbuild/arch/cldl-rs-git/
+
+# Homebrew package repo
+pkgbuild/homebrew/homebrew-cldl/
