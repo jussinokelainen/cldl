@@ -114,8 +114,8 @@ fn list_commands_outputs_one_command_per_line() {
         .collect();
     assert!(lines.contains(&"add"));
     assert!(lines.contains(&"rename"));
-    assert!(lines.contains(&"ls"));
-    assert_eq!(lines.len(), 15);
+    assert!(lines.contains(&"list"));
+    assert_eq!(lines.len(), 14);
 }
 
 #[test]
