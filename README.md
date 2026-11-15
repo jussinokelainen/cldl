@@ -36,13 +36,8 @@ cldl delete-lists
 ```
 before uninstalling the package.
 
-Uninstalling can be done through your package manager, if it was
-used for installing. Otherwise:
+Uninstalling
 ```bash
-sudo make uninstall
+cargo uninstall cldl
 ```
-Or manually:
-```bash
-sudo rm /usr/bin/cldl
-sudo rm -rf /usr/share/cldl
-```
+Or through a package manager
