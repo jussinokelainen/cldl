@@ -118,6 +118,13 @@ fn read_json(path: &Path) -> Result<Vec<TodoStruct>> {
     Ok(json_todos)
 }
 
+/// Writes the todos vector into the json file, does not check whether
+/// the file exists before trying to write to it.
+fn write_json(path: &Path, todos: &[TodoStruct]) -> Result<()> {
+    let json: String = serde_json::to_string_pretty(todos)?;
+    Ok(std::fs::write(path, &json)?)
+}
+
 /// Get an entry's content. Missing entries and entries with empty content are
 /// both reported as `None`, mirroring the original implementation.
 pub fn entry_content(path: &Path, title: &str) -> Result<Option<String>> {
@@ -142,8 +149,7 @@ pub fn entry_exists(path: &Path, title: &str) -> Result<bool> {
 pub fn insert_entry(path: &Path, entry: &TodoStruct) -> Result<()> {
     let mut todos = read_json(path)?;
     todos.push(entry.to_owned());
-    let write_json: String = serde_json::to_string_pretty(&todos)?;
-    Ok(std::fs::write(path, write_json)?)
+    write_json(path, &todos)
 }
 
 pub fn get_todo_slice(path: &Path, filter: ListTag, tag: &str) -> Result<Vec<TodoStruct>> {
@@ -176,8 +182,7 @@ pub fn delete_entry(path: &Path, title: &str) -> Result<usize> {
     todos.retain(|t| t.title.to_uppercase() != title.to_uppercase());
 
     let len_diff = original_len - todos.len();
-    let write_json: String = serde_json::to_string_pretty(&todos)?;
-    std::fs::write(path, write_json)?;
+    write_json(path, &todos)?;
     Ok(len_diff as usize)
 }
 
@@ -190,8 +195,7 @@ pub fn update_content(path: &Path, content: &str, title: &str) -> Result<usize> 
             edited_count += 1;
         }
     });
-    let write_json: String = serde_json::to_string_pretty(&todos)?;
-    std::fs::write(path, write_json)?;
+    write_json(path, &todos)?;
     Ok(edited_count)
 }
 
@@ -204,8 +208,7 @@ pub fn update_title(path: &Path, new_title: &str, old_title: &str) -> Result<usi
             edited_count += 1;
         }
     });
-    let write_json: String = serde_json::to_string_pretty(&todos)?;
-    std::fs::write(path, write_json)?;
+    write_json(path, &todos)?;
     Ok(edited_count)
 }
 
@@ -218,8 +221,7 @@ pub fn update_file(path: &Path, file: &str, title: &str) -> Result<usize> {
             edited_count += 1;
         }
     });
-    let write_json: String = serde_json::to_string_pretty(&todos)?;
-    std::fs::write(path, write_json)?;
+    write_json(path, &todos)?;
     Ok(edited_count)
 }
 
@@ -232,8 +234,7 @@ pub fn update_line(path: &Path, line: i64, title: &str) -> Result<usize> {
             edited_count += 1;
         }
     });
-    let write_json: String = serde_json::to_string_pretty(&todos)?;
-    std::fs::write(path, write_json)?;
+    write_json(path, &todos)?;
     Ok(edited_count)
 }
 
@@ -246,8 +247,7 @@ pub fn update_priority(path: &Path, priority: i64, title: &str) -> Result<usize>
             edited_count += 1;
         }
     });
-    let write_json: String = serde_json::to_string_pretty(&todos)?;
-    std::fs::write(path, write_json)?;
+    write_json(path, &todos)?;
     Ok(edited_count)
 }
 
@@ -260,8 +260,7 @@ pub fn update_tag(path: &Path, tag: &str, title: &str) -> Result<usize> {
             edited_count += 1;
         }
     });
-    let write_json: String = serde_json::to_string_pretty(&todos)?;
-    std::fs::write(path, write_json)?;
+    write_json(path, &todos)?;
     Ok(edited_count)
 }
 
@@ -272,8 +271,7 @@ pub fn clear_tags(path: &Path) -> Result<usize> {
         t.tag = "NONE".to_owned();
         edited_count += 1;
     });
-    let write_json: String = serde_json::to_string_pretty(&todos)?;
-    std::fs::write(path, write_json)?;
+    write_json(path, &todos)?;
     Ok(edited_count)
 }
 
