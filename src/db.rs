@@ -105,20 +105,27 @@ pub fn create_master_db(home: &Path) -> Result<Connection> {
 }
 
 /// Create the local todo table. The caller is responsible for checking that
-/// the database file does not already exist.
+/// the json file does not already exist.
 pub fn init_json(path: &Path) -> Result<()> {
     Ok(std::fs::write(path, "[]")?)
+}
+
+/// Reads the json file, returns a vector of it's contents. Does not do
+/// any extra checking whether the file exists before trying to read it
+fn read_json(path: &Path) -> Result<Vec<TodoStruct>> {
+    let read_json: String = std::fs::read_to_string(path)?;
+    let json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    Ok(json_todos)
 }
 
 /// Get an entry's content. Missing entries and entries with empty content are
 /// both reported as `None`, mirroring the original implementation.
 pub fn entry_content(path: &Path, title: &str) -> Result<Option<String>> {
-    let read_json: String = std::fs::read_to_string(path)?;
-    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
-    json_todos.retain(|t| t.title == title);
-    match json_todos.is_empty() {
+    let mut todos = read_json(path)?;
+    todos.retain(|t| t.title == title);
+    match todos.is_empty() {
         true => Ok(None),
-        false => Ok(if let Some(first) = json_todos.into_iter().next() {
+        false => Ok(if let Some(first) = todos.into_iter().next() {
             Some(first.content)
         } else {
             None
@@ -127,166 +134,145 @@ pub fn entry_content(path: &Path, title: &str) -> Result<Option<String>> {
 }
 
 pub fn entry_exists(path: &Path, title: &str) -> Result<bool> {
-    let read_json: String = std::fs::read_to_string(path)?;
-    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
-    json_todos.retain(|t| t.title.to_uppercase() == title.to_uppercase());
-    Ok(!json_todos.is_empty())
+    let mut todos = read_json(path)?;
+    todos.retain(|t| t.title.to_uppercase() == title.to_uppercase());
+    Ok(!todos.is_empty())
 }
 
 pub fn insert_entry(path: &Path, entry: &TodoStruct) -> Result<()> {
-    let read_json: String = std::fs::read_to_string(path)?;
-    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
-    json_todos.push(entry.to_owned());
-    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    let mut todos = read_json(path)?;
+    todos.push(entry.to_owned());
+    let write_json: String = serde_json::to_string_pretty(&todos)?;
     Ok(std::fs::write(path, write_json)?)
 }
 
 pub fn get_todo_slice(path: &Path, filter: ListTag, tag: &str) -> Result<Vec<TodoStruct>> {
-    let mut todos = Vec::new();
-
-    let mut collect = || -> Result<()> {
-        let json_string: String = std::fs::read_to_string(path)?;
-        let json_todos: Vec<TodoStruct> = serde_json::from_str(&json_string)?;
-        todos = json_todos;
-        Ok(())
-    };
-
-    // TODO: Sort the content
-    match filter {
-        ListTag::All => {
-            collect()?;
-        }
+    let mut todos = match filter {
+        ListTag::All => read_json(path)?,
         ListTag::Only => {
-            collect()?;
-            todos.retain(|t| t.tag == tag)
+            let mut tmp = read_json(path)?;
+            tmp.retain(|t| t.tag == tag);
+            tmp
         }
         ListTag::Except => {
-            collect()?;
-            todos.retain(|t| t.tag != tag)
+            let mut tmp = read_json(path)?;
+            tmp.retain(|t| t.tag != tag);
+            tmp
         }
-    }
+    };
 
     todos.sort_by(|a, b| b.partial_cmp(a).unwrap());
     Ok(todos)
 }
 
 pub fn entry_count(path: &Path) -> Result<i64> {
-    let read_json: String = std::fs::read_to_string(path)?;
-    let json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
-    Ok(json_todos.len() as i64)
+    let todos = read_json(path)?;
+    Ok(todos.len() as i64)
 }
 
 pub fn delete_entry(path: &Path, title: &str) -> Result<usize> {
-    let read_json: String = std::fs::read_to_string(path)?;
-    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
-    let original_len = json_todos.len();
-    json_todos.retain(|t| t.title.to_uppercase() != title.to_uppercase());
+    let mut todos = read_json(path)?;
+    let original_len = todos.len();
+    todos.retain(|t| t.title.to_uppercase() != title.to_uppercase());
 
-    let len_diff = original_len - json_todos.len();
-    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    let len_diff = original_len - todos.len();
+    let write_json: String = serde_json::to_string_pretty(&todos)?;
     std::fs::write(path, write_json)?;
     Ok(len_diff as usize)
 }
 
 pub fn update_content(path: &Path, content: &str, title: &str) -> Result<usize> {
-    let read_json: String = std::fs::read_to_string(path)?;
-    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    let mut todos = read_json(path)?;
     let mut edited_count = 0;
-    json_todos.iter_mut().for_each(|t| {
+    todos.iter_mut().for_each(|t| {
         if t.title.to_uppercase() == title.to_uppercase() {
             t.content = content.to_owned();
             edited_count += 1;
         }
     });
-    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    let write_json: String = serde_json::to_string_pretty(&todos)?;
     std::fs::write(path, write_json)?;
     Ok(edited_count)
 }
 
 pub fn update_title(path: &Path, new_title: &str, old_title: &str) -> Result<usize> {
-    let read_json: String = std::fs::read_to_string(path)?;
-    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    let mut todos = read_json(path)?;
     let mut edited_count = 0;
-    json_todos.iter_mut().for_each(|t| {
+    todos.iter_mut().for_each(|t| {
         if t.title.to_uppercase() == old_title.to_uppercase() {
             t.title = new_title.to_owned();
             edited_count += 1;
         }
     });
-    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    let write_json: String = serde_json::to_string_pretty(&todos)?;
     std::fs::write(path, write_json)?;
     Ok(edited_count)
 }
 
 pub fn update_file(path: &Path, file: &str, title: &str) -> Result<usize> {
-    let read_json: String = std::fs::read_to_string(path)?;
-    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    let mut todos = read_json(path)?;
     let mut edited_count = 0;
-    json_todos.iter_mut().for_each(|t| {
+    todos.iter_mut().for_each(|t| {
         if t.title.to_uppercase() == title.to_uppercase() {
             t.file = file.to_owned();
             edited_count += 1;
         }
     });
-    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    let write_json: String = serde_json::to_string_pretty(&todos)?;
     std::fs::write(path, write_json)?;
     Ok(edited_count)
 }
 
 pub fn update_line(path: &Path, line: i64, title: &str) -> Result<usize> {
-    let read_json: String = std::fs::read_to_string(path)?;
-    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    let mut todos = read_json(path)?;
     let mut edited_count = 0;
-    json_todos.iter_mut().for_each(|t| {
+    todos.iter_mut().for_each(|t| {
         if t.title.to_uppercase() == title.to_uppercase() {
             t.line = line.to_owned();
             edited_count += 1;
         }
     });
-    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    let write_json: String = serde_json::to_string_pretty(&todos)?;
     std::fs::write(path, write_json)?;
     Ok(edited_count)
 }
 
 pub fn update_priority(path: &Path, priority: i64, title: &str) -> Result<usize> {
-    let read_json: String = std::fs::read_to_string(path)?;
-    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    let mut todos = read_json(path)?;
     let mut edited_count = 0;
-    json_todos.iter_mut().for_each(|t| {
+    todos.iter_mut().for_each(|t| {
         if t.title.to_uppercase() == title.to_uppercase() {
             t.priority = priority.to_owned();
             edited_count += 1;
         }
     });
-    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    let write_json: String = serde_json::to_string_pretty(&todos)?;
     std::fs::write(path, write_json)?;
     Ok(edited_count)
 }
 
 pub fn update_tag(path: &Path, tag: &str, title: &str) -> Result<usize> {
-    let read_json: String = std::fs::read_to_string(path)?;
-    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    let mut todos = read_json(path)?;
     let mut edited_count = 0;
-    json_todos.iter_mut().for_each(|t| {
+    todos.iter_mut().for_each(|t| {
         if t.title.to_uppercase() == title.to_uppercase() {
             t.tag = tag.to_owned();
             edited_count += 1;
         }
     });
-    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    let write_json: String = serde_json::to_string_pretty(&todos)?;
     std::fs::write(path, write_json)?;
     Ok(edited_count)
 }
 
 pub fn clear_tags(path: &Path) -> Result<usize> {
-    let read_json: String = std::fs::read_to_string(path)?;
-    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    let mut todos = read_json(path)?;
     let mut edited_count = 0;
-    json_todos.iter_mut().for_each(|t| {
+    todos.iter_mut().for_each(|t| {
         t.tag = "NONE".to_owned();
         edited_count += 1;
     });
-    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    let write_json: String = serde_json::to_string_pretty(&todos)?;
     std::fs::write(path, write_json)?;
     Ok(edited_count)
 }
