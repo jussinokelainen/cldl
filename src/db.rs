@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 pub const TODO_JSON_FILE: &str = ".cldl.json";
 pub const TODO_DB_FILE: &str = ".cldl.db";
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct TodoStruct {
     pub title: String,
     pub content: String,
@@ -78,10 +78,7 @@ pub fn init_json(path: &Path) -> Result<()> {
 pub fn entry_content(path: &Path, title: &str) -> Result<Option<String>> {
     let read_json: String = std::fs::read_to_string(path)?;
     let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
-    json_todos = json_todos
-        .into_iter()
-        .filter(|t| t.title == title)
-        .collect();
+    json_todos.retain(|t| t.title == title);
     match json_todos.is_empty() {
         true => Ok(None),
         false => Ok(if let Some(first) = json_todos.into_iter().next() {
@@ -95,10 +92,7 @@ pub fn entry_content(path: &Path, title: &str) -> Result<Option<String>> {
 pub fn entry_exists(path: &Path, title: &str) -> Result<bool> {
     let read_json: String = std::fs::read_to_string(path)?;
     let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
-    json_todos = json_todos
-        .into_iter()
-        .filter(|t| t.title.to_uppercase() == title.to_uppercase())
-        .collect();
+    json_todos.retain(|t| t.title.to_uppercase() == title.to_uppercase());
     Ok(!json_todos.is_empty())
 }
 
@@ -127,11 +121,11 @@ pub fn get_todo_slice(path: &Path, filter: ListTag, tag: &str) -> Result<Vec<Tod
         }
         ListTag::Only => {
             collect()?;
-            todos = todos.into_iter().filter(|t| t.tag == tag).collect();
+            todos.retain(|t| t.tag == tag)
         }
         ListTag::Except => {
             collect()?;
-            todos = todos.into_iter().filter(|t| t.tag != tag).collect();
+            todos.retain(|t| t.tag != tag)
         }
     }
 
@@ -151,10 +145,7 @@ pub fn delete_entry(path: &Path, title: &str) -> Result<usize> {
     let read_json: String = std::fs::read_to_string(path)?;
     let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
     let original_len = json_todos.len();
-    json_todos = json_todos
-        .into_iter()
-        .filter(|t| t.title.to_uppercase() != title.to_uppercase())
-        .collect();
+    json_todos.retain(|t| t.title.to_uppercase() != title.to_uppercase());
 
     let len_diff = original_len - json_todos.len();
     let write_json: String = serde_json::to_string_pretty(&json_todos)?;

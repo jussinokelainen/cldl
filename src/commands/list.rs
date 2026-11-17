@@ -129,7 +129,7 @@ pub fn format_list_items(
             apply_padding,
         ));
 
-        if row.content != "[ EMPTY ]" && row.content != "" {
+        if row.content != "[ EMPTY ]" && !row.content.is_empty() {
             let wrapped_content = util::wordwrap(&row.content, MAX_WIDTH as usize);
             for line in wrapped_content.split('\n') {
                 let line = if line.len() % 2 != 0 && row.title.chars().count() % 2 != 0 {
