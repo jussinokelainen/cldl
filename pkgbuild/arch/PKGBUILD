@@ -1,6 +1,6 @@
 # Maintainer: Jussi Nokelainen <jussinoke@gmail.com>
 pkgname='cldl-rs-git'
-pkgver=r8.24245e5
+pkgver=r11.6f5febd
 pkgrel=1
 pkgdesc='Directory based cli todo lists (Rust implementation)'
 arch=('x86_64')

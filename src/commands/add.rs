@@ -4,7 +4,7 @@ use rusqlite::Connection;
 use std::io::Write;
 use std::path::Path;
 
-use crate::db::TodoStruct;
+use crate::db::{TODO_DB_FILE, TodoStruct};
 use crate::{commands::init, config::AddConf, config::ColorConf, db, ui, util};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,7 +42,10 @@ pub fn add_todo(
     if !db::todo_exists(cwd) {
         if db::old_db_exists(cwd) {
             db::convert_db_to_json(master, cwd)?;
-            ui::info("Converted SQLite todo to json, ./.cldl.db can be removed");
+            ui::info(&format!(
+                "Converted SQLite todo to json, ./{} can be removed",
+                TODO_DB_FILE
+            ));
         } else {
             let initialize = if conf.auto_init {
                 true

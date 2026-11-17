@@ -3,7 +3,7 @@ use rusqlite::Connection;
 use std::path::Path;
 
 use crate::config::Config;
-use crate::db::{self, ListTag, TodoStruct};
+use crate::db::{self, ListTag, TODO_DB_FILE, TodoStruct};
 use crate::ui::{self, AppTimeZone, Palette, terminal_width};
 use crate::util;
 
@@ -40,7 +40,10 @@ pub fn list_todo(
         if db::old_db_exists(cwd) {
             // Convert sqlite todo to json
             db::convert_db_to_json(master, cwd)?;
-            ui::info("Converted SQLite todo to json, ./.cldl.db can be removed");
+            ui::info(&format!(
+                "Converted SQLite todo to json, ./{} can be removed",
+                TODO_DB_FILE
+            ));
         } else {
             ui::error("No todo exists in current directory!");
             return Ok(());
