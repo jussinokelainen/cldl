@@ -40,18 +40,23 @@ pub fn add_todo(
     let palette = ui::Palette::from_conf(colors).map_err(|message| eyre!("{message}"))?;
 
     if !db::todo_exists(cwd) {
-        let initialize = if conf.auto_init {
-            true
+        if db::old_db_exists(cwd) {
+            db::convert_db_to_json(master, cwd)?;
+            ui::info("Converted SQLite todo to json, ./.cldl.db can be removed");
         } else {
-            ui::info("Not todo currently exists in this directory");
-            ui::ask_yes_no("Do you want to initialize a new one?")
-        };
+            let initialize = if conf.auto_init {
+                true
+            } else {
+                ui::info("Not todo currently exists in this directory");
+                ui::ask_yes_no("Do you want to initialize a new one?")
+            };
 
-        if initialize {
-            init::init_todo(master, cwd)?;
-            println!();
-        } else {
-            return Ok(());
+            if initialize {
+                init::init_todo(master, cwd)?;
+                println!();
+            } else {
+                return Ok(());
+            }
         }
     }
 

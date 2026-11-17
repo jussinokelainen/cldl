@@ -35,8 +35,16 @@ pub fn list_todo(
     }
 
     if !db::todo_exists(cwd) {
-        ui::error("No todo exists in current directory!");
-        return Ok(());
+        // Check if there is an old sqlite todo list if no
+        // json one is found
+        if db::old_db_exists(cwd) {
+            // Convert sqlite todo to json
+            db::convert_db_to_json(master, cwd)?;
+            ui::info("Converted SQLite todo to json, ./.cldl.db can be removed");
+        } else {
+            ui::error("No todo exists in current directory!");
+            return Ok(());
+        }
     }
 
     let db_path = db::local_json_path(cwd);

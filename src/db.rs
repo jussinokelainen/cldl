@@ -42,6 +42,43 @@ pub fn todo_exists(cwd: &Path) -> bool {
     local_json_path(cwd).exists()
 }
 
+pub fn old_db_exists(cwd: &Path) -> bool {
+    cwd.join(TODO_DB_FILE).exists()
+}
+
+fn old_db_path(cwd: &Path) -> PathBuf {
+    cwd.join(TODO_DB_FILE)
+}
+
+/// Converts old SQLite todo lists to json, does not remove the SQLite version.
+pub fn convert_db_to_json(master: &Connection, cwd: &Path) -> Result<()> {
+    let todo_path = local_json_path(cwd);
+    let mut todos = Vec::new();
+    let connection = Connection::open(old_db_path(cwd))?;
+
+    let mut statement =
+        connection.prepare("SELECT title, content, time, priority, tag, file, line FROM todo ORDER BY priority DESC, time ASC;")?;
+    let rows = statement.query_map([], |row| {
+        Ok(TodoStruct {
+            title: row.get(0)?,
+            content: row.get(1)?,
+            time: row.get(2)?,
+            priority: row.get(3)?,
+            tag: row.get(4)?,
+            file: row.get(5)?,
+            line: row.get(6)?,
+        })
+    })?;
+    for row in rows {
+        todos.push(row?);
+    }
+
+    let json: String = serde_json::to_string_pretty(&todos)?;
+    std::fs::write(&todo_path, json)?;
+    master_add(master, &todo_path.to_string_lossy())?;
+    Ok(())
+}
+
 pub fn file_exists(path: &Path) -> bool {
     path.exists()
 }
@@ -129,9 +166,7 @@ pub fn get_todo_slice(path: &Path, filter: ListTag, tag: &str) -> Result<Vec<Tod
         }
     }
 
-    println!("before sort: {todos:?}");
     todos.sort_by(|a, b| b.partial_cmp(a).unwrap());
-    println!("after sort: {todos:?}");
     Ok(todos)
 }
 
