@@ -4,7 +4,7 @@ use std::path::Path;
 use crate::{db, ui};
 
 pub fn set_filepath_to_entry(cwd: &Path, title: &str, file_path: &str) -> Result<()> {
-    let db_path = db::local_db_path(cwd);
+    let db_path = db::local_json_path(cwd);
     if db::entry_content(&db_path, title)?.is_none() {
         ui::error(&format!("No todo entry exists with title {title}"));
         return Ok(());
@@ -16,7 +16,7 @@ pub fn set_filepath_to_entry(cwd: &Path, title: &str, file_path: &str) -> Result
 }
 
 pub fn set_fileline_to_entry(cwd: &Path, title: &str, line_number: i64) -> Result<()> {
-    let db_path = db::local_db_path(cwd);
+    let db_path = db::local_json_path(cwd);
     if db::entry_content(&db_path, title)?.is_none() {
         ui::error(&format!("No todo entry exists with title {title}"));
         return Ok(());
@@ -28,7 +28,7 @@ pub fn set_fileline_to_entry(cwd: &Path, title: &str, line_number: i64) -> Resul
 }
 
 pub fn edit_priority(cwd: &Path, title: &str, new_priority: i64) -> Result<()> {
-    let db_path = db::local_db_path(cwd);
+    let db_path = db::local_json_path(cwd);
     if db::entry_content(&db_path, title)?.is_none() {
         ui::error(&format!("No todo entry exists with title {title}"));
         return Ok(());
@@ -40,7 +40,7 @@ pub fn edit_priority(cwd: &Path, title: &str, new_priority: i64) -> Result<()> {
 }
 
 pub fn set_tag_to_entry(cwd: &Path, title: &str, tag: &str) -> Result<()> {
-    let db_path = db::local_db_path(cwd);
+    let db_path = db::local_json_path(cwd);
     if db::entry_content(&db_path, title)?.is_none() {
         ui::error(&format!("No todo entry exists with title {title}"));
         return Ok(());

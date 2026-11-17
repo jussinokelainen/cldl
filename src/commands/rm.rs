@@ -15,7 +15,7 @@ pub fn rm_todo(
     conf: &RmConf,
 ) -> Result<()> {
     if rm_all && rm_tag {
-        let db_path = db::local_db_path(cwd);
+        let db_path = db::local_json_path(cwd);
         ui::info("Clearing all tags in current todo list");
         db::clear_tags(&db_path)?;
         return Ok(());
@@ -27,7 +27,7 @@ pub fn rm_todo(
         set::set_tag_to_entry(cwd, title, "NONE")?;
         return Ok(());
     } else if rm_all {
-        let db_path = db::local_db_path(cwd);
+        let db_path = db::local_json_path(cwd);
         if db::entry_count(&db_path)? != 0 {
             ui::info("The list is not empty!");
             if ui::ask_yes_no("Do you still want to remove it?") {
@@ -48,7 +48,7 @@ pub fn rm_todo(
         return Ok(());
     }
 
-    let db_path = db::local_db_path(cwd);
+    let db_path = db::local_json_path(cwd);
     let rows_affected = db::delete_entry(&db_path, title)?;
     if rows_affected == 0 {
         ui::error(&format!("No entry found with title {title}"));
@@ -66,7 +66,7 @@ pub fn rm_todo(
 }
 
 fn remove_all_data(master: &Connection, cwd: &Path) -> Result<()> {
-    let todo_path = db::local_db_path(cwd);
+    let todo_path = db::local_json_path(cwd);
     let todo_path_string = todo_path.to_string_lossy();
 
     db::master_remove(master, &todo_path_string)?;

@@ -1,11 +1,13 @@
-use color_eyre::{Result, eyre::eyre};
-use rusqlite::{Connection, OptionalExtension, params};
+use color_eyre::Result;
+use rusqlite::{Connection, OptionalExtension};
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+pub const TODO_JSON_FILE: &str = ".cldl.json";
 pub const TODO_DB_FILE: &str = ".cldl.db";
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Ord)]
 pub struct TodoStruct {
     pub title: String,
     pub content: String,
@@ -16,6 +18,15 @@ pub struct TodoStruct {
     pub line: i64,
 }
 
+impl PartialOrd for TodoStruct {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        if self.priority == other.priority {
+            return Some(self.time.cmp(&other.time));
+        }
+        Some(self.priority.cmp(&other.priority))
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ListTag {
     All,
@@ -23,12 +34,12 @@ pub enum ListTag {
     Except,
 }
 
-pub fn local_db_path(cwd: &Path) -> PathBuf {
-    cwd.join(TODO_DB_FILE)
+pub fn local_json_path(cwd: &Path) -> PathBuf {
+    cwd.join(TODO_JSON_FILE)
 }
 
 pub fn todo_exists(cwd: &Path) -> bool {
-    local_db_path(cwd).exists()
+    local_json_path(cwd).exists()
 }
 
 pub fn file_exists(path: &Path) -> bool {
@@ -56,234 +67,202 @@ pub fn create_master_db(home: &Path) -> Result<Connection> {
     Ok(connection)
 }
 
-pub fn open_todo_db(path: &Path) -> Result<Connection> {
-    Ok(Connection::open(path)?)
-}
-
 /// Create the local todo table. The caller is responsible for checking that
 /// the database file does not already exist.
-pub fn init_db(path: &Path) -> Result<()> {
-    let connection = open_todo_db(path)?;
-    connection.execute(
-        "CREATE TABLE todo(
-            title VARCHAR UNIQUE NOT NULL,
-            content VARCHAR NOT NULL,
-            time INTEGER NOT NULL,
-            priority INTEGER NOT NULL,
-            tag VARCHAR NOT NULL,
-            file VARCHAR NOT NULL,
-            line INTEGER NOT NULL
-        );",
-        [],
-    )?;
-    Ok(())
+pub fn init_json(path: &Path) -> Result<()> {
+    Ok(std::fs::write(path, "[]")?)
 }
 
 /// Get an entry's content. Missing entries and entries with empty content are
 /// both reported as `None`, mirroring the original implementation.
 pub fn entry_content(path: &Path, title: &str) -> Result<Option<String>> {
-    let connection = open_todo_db(path)?;
-    let content = connection
-        .query_row(
-            "SELECT content FROM todo WHERE UPPER(title) = UPPER(?1);",
-            [title],
-            |row| row.get::<_, String>(0),
-        )
-        .optional()?;
-    Ok(content.filter(|content| !content.is_empty()))
+    let read_json: String = std::fs::read_to_string(path)?;
+    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    json_todos = json_todos
+        .into_iter()
+        .filter(|t| t.title == title)
+        .collect();
+    match json_todos.is_empty() {
+        true => Ok(None),
+        false => Ok(if let Some(first) = json_todos.into_iter().next() {
+            Some(first.content)
+        } else {
+            None
+        }),
+    }
 }
 
 pub fn entry_exists(path: &Path, title: &str) -> Result<bool> {
-    Ok(entry_content(path, title)?.is_some())
+    let read_json: String = std::fs::read_to_string(path)?;
+    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    json_todos = json_todos
+        .into_iter()
+        .filter(|t| t.title.to_uppercase() == title.to_uppercase())
+        .collect();
+    Ok(!json_todos.is_empty())
 }
 
 pub fn insert_entry(path: &Path, entry: &TodoStruct) -> Result<()> {
-    let connection = open_todo_db(path)?;
-    connection.execute(
-        "INSERT INTO todo(title, content, time, priority, tag, file, line)
-         VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7);",
-        params![
-            entry.title,
-            entry.content,
-            entry.time,
-            entry.priority,
-            entry.tag,
-            entry.file,
-            entry.line
-        ],
-    )?;
-    Ok(())
+    let read_json: String = std::fs::read_to_string(path)?;
+    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    json_todos.push(entry.to_owned());
+    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    Ok(std::fs::write(path, write_json)?)
 }
 
 pub fn get_todo_slice(path: &Path, filter: ListTag, tag: &str) -> Result<Vec<TodoStruct>> {
-    let connection = open_todo_db(path)?;
     let mut todos = Vec::new();
 
-    let select = "SELECT title, content, time, priority, tag, file, line FROM todo";
-    let mut collect = |statement: &mut rusqlite::Statement<'_>,
-                       parameters: &[&dyn rusqlite::ToSql]|
-     -> Result<()> {
-        let rows = statement.query_map(parameters, |row| {
-            Ok(TodoStruct {
-                title: row.get(0)?,
-                content: row.get(1)?,
-                time: row.get(2)?,
-                priority: row.get(3)?,
-                tag: row.get(4)?,
-                file: row.get(5)?,
-                line: row.get(6)?,
-            })
-        })?;
-        for row in rows {
-            todos.push(row?);
-        }
+    let mut collect = || -> Result<()> {
+        let json_string: String = std::fs::read_to_string(path)?;
+        let json_todos: Vec<TodoStruct> = serde_json::from_str(&json_string)?;
+        todos = json_todos;
         Ok(())
     };
 
+    // TODO: Sort the content
     match filter {
         ListTag::All => {
-            let mut statement =
-                connection.prepare(&format!("{select} ORDER BY priority DESC, time ASC;"))?;
-            collect(&mut statement, &[])?;
+            collect()?;
         }
         ListTag::Only => {
-            let mut statement = connection.prepare(&format!(
-                "{select} WHERE tag = ?1 ORDER BY priority DESC, time ASC;"
-            ))?;
-            collect(&mut statement, &[&tag])?;
+            collect()?;
+            todos = todos.into_iter().filter(|t| t.tag == tag).collect();
         }
         ListTag::Except => {
-            let mut statement = connection.prepare(&format!(
-                "{select} WHERE tag <> ?1 ORDER BY priority DESC, time ASC;"
-            ))?;
-            collect(&mut statement, &[&tag])?;
+            collect()?;
+            todos = todos.into_iter().filter(|t| t.tag != tag).collect();
         }
     }
 
+    println!("before sort: {todos:?}");
+    todos.sort_by(|a, b| b.partial_cmp(a).unwrap());
+    println!("after sort: {todos:?}");
     Ok(todos)
 }
 
 pub fn entry_count(path: &Path) -> Result<i64> {
-    let connection = open_todo_db(path)?;
-    Ok(connection.query_row("SELECT COUNT(*) FROM todo;", [], |row| row.get(0))?)
+    let read_json: String = std::fs::read_to_string(path)?;
+    let json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    Ok(json_todos.len() as i64)
 }
 
 pub fn delete_entry(path: &Path, title: &str) -> Result<usize> {
-    let connection = open_todo_db(path)?;
-    Ok(connection.execute("DELETE FROM todo WHERE UPPER(title) = UPPER(?1);", [title])?)
+    let read_json: String = std::fs::read_to_string(path)?;
+    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    let original_len = json_todos.len();
+    json_todos = json_todos
+        .into_iter()
+        .filter(|t| t.title.to_uppercase() != title.to_uppercase())
+        .collect();
+
+    let len_diff = original_len - json_todos.len();
+    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    std::fs::write(path, write_json)?;
+    Ok(len_diff as usize)
 }
 
 pub fn update_content(path: &Path, content: &str, title: &str) -> Result<usize> {
-    let connection = open_todo_db(path)?;
-    Ok(connection.execute(
-        "UPDATE todo SET content = ?1 WHERE UPPER(title) = UPPER(?2);",
-        params![content, title],
-    )?)
+    let read_json: String = std::fs::read_to_string(path)?;
+    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    let mut edited_count = 0;
+    json_todos.iter_mut().for_each(|t| {
+        if t.title.to_uppercase() == title.to_uppercase() {
+            t.content = content.to_owned();
+            edited_count += 1;
+        }
+    });
+    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    std::fs::write(path, write_json)?;
+    Ok(edited_count)
 }
 
 pub fn update_title(path: &Path, new_title: &str, old_title: &str) -> Result<usize> {
-    let connection = open_todo_db(path)?;
-    Ok(connection.execute(
-        "UPDATE todo SET title = ?1 WHERE UPPER(title) = UPPER(?2);",
-        params![new_title, old_title],
-    )?)
+    let read_json: String = std::fs::read_to_string(path)?;
+    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    let mut edited_count = 0;
+    json_todos.iter_mut().for_each(|t| {
+        if t.title.to_uppercase() == old_title.to_uppercase() {
+            t.title = new_title.to_owned();
+            edited_count += 1;
+        }
+    });
+    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    std::fs::write(path, write_json)?;
+    Ok(edited_count)
 }
 
 pub fn update_file(path: &Path, file: &str, title: &str) -> Result<usize> {
-    let connection = open_todo_db(path)?;
-    Ok(connection.execute(
-        "UPDATE todo SET file = ?1 WHERE UPPER(title) = UPPER(?2);",
-        params![file, title],
-    )?)
+    let read_json: String = std::fs::read_to_string(path)?;
+    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    let mut edited_count = 0;
+    json_todos.iter_mut().for_each(|t| {
+        if t.title.to_uppercase() == title.to_uppercase() {
+            t.file = file.to_owned();
+            edited_count += 1;
+        }
+    });
+    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    std::fs::write(path, write_json)?;
+    Ok(edited_count)
 }
 
 pub fn update_line(path: &Path, line: i64, title: &str) -> Result<usize> {
-    let connection = open_todo_db(path)?;
-    Ok(connection.execute(
-        "UPDATE todo SET line = ?1 WHERE UPPER(title) = UPPER(?2);",
-        params![line, title],
-    )?)
+    let read_json: String = std::fs::read_to_string(path)?;
+    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    let mut edited_count = 0;
+    json_todos.iter_mut().for_each(|t| {
+        if t.title.to_uppercase() == title.to_uppercase() {
+            t.line = line.to_owned();
+            edited_count += 1;
+        }
+    });
+    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    std::fs::write(path, write_json)?;
+    Ok(edited_count)
 }
 
 pub fn update_priority(path: &Path, priority: i64, title: &str) -> Result<usize> {
-    let connection = open_todo_db(path)?;
-    Ok(connection.execute(
-        "UPDATE todo SET priority = ?1 WHERE UPPER(title) = UPPER(?2);",
-        params![priority, title],
-    )?)
+    let read_json: String = std::fs::read_to_string(path)?;
+    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    let mut edited_count = 0;
+    json_todos.iter_mut().for_each(|t| {
+        if t.title.to_uppercase() == title.to_uppercase() {
+            t.priority = priority.to_owned();
+            edited_count += 1;
+        }
+    });
+    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    std::fs::write(path, write_json)?;
+    Ok(edited_count)
 }
 
 pub fn update_tag(path: &Path, tag: &str, title: &str) -> Result<usize> {
-    let connection = open_todo_db(path)?;
-    Ok(connection.execute(
-        "UPDATE todo SET tag = ?1 WHERE UPPER(title) = UPPER(?2);",
-        params![tag, title],
-    )?)
+    let read_json: String = std::fs::read_to_string(path)?;
+    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    let mut edited_count = 0;
+    json_todos.iter_mut().for_each(|t| {
+        if t.title.to_uppercase() == title.to_uppercase() {
+            t.tag = tag.to_owned();
+            edited_count += 1;
+        }
+    });
+    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    std::fs::write(path, write_json)?;
+    Ok(edited_count)
 }
 
 pub fn clear_tags(path: &Path) -> Result<usize> {
-    let connection = open_todo_db(path)?;
-    Ok(connection.execute("UPDATE todo SET tag = 'NONE';", [])?)
-}
-
-pub fn default_null_priorities(path: &Path, default_priority: i64) -> Result<usize> {
-    let connection = open_todo_db(path)?;
-    Ok(connection.execute(
-        "UPDATE todo SET priority = ?1 WHERE priority IS NULL;",
-        [default_priority],
-    )?)
-}
-
-/// Add any missing columns to an existing todo table. Returns the names of
-/// the columns that were added.
-pub fn ensure_todo_schema(path: &Path) -> Result<Vec<&'static str>> {
-    let connection = open_todo_db(path)?;
-
-    let mut statement = connection.prepare("PRAGMA table_info(todo)")?;
-    let columns = statement.query_map([], |row| row.get::<_, String>(1))?;
-    let mut present = Vec::new();
-    for column in columns {
-        present.push(column?);
-    }
-
-    let mut added = Vec::new();
-    for (name, definition) in [
-        (
-            "title",
-            r#"ALTER TABLE todo ADD COLUMN title VARCHAR UNIQUE NOT NULL DEFAULT "NONE";"#,
-        ),
-        (
-            "content",
-            r#"ALTER TABLE todo ADD COLUMN content VARCHAR NOT NULL DEFAULT "[ EMPTY ]";"#,
-        ),
-        (
-            "time",
-            "ALTER TABLE todo ADD COLUMN time INTEGER NOT NULL DEFAULT 1;",
-        ),
-        (
-            "priority",
-            "ALTER TABLE todo ADD COLUMN priority INTEGER NOT NULL DEFAULT 1;",
-        ),
-        (
-            "tag",
-            r#"ALTER TABLE todo ADD COLUMN tag VARCHAR NOT NULL DEFAULT "NONE";"#,
-        ),
-        (
-            "file",
-            r#"ALTER TABLE todo ADD COLUMN file VARCHAR NOT NULL DEFAULT "NO_FILE";"#,
-        ),
-        (
-            "line",
-            "ALTER TABLE todo ADD COLUMN line INTEGER NOT NULL DEFAULT 1;",
-        ),
-    ] {
-        if !present.iter().any(|column| column == name) {
-            connection.execute(definition, [])?;
-            added.push(name);
-        }
-    }
-
-    Ok(added)
+    let read_json: String = std::fs::read_to_string(path)?;
+    let mut json_todos: Vec<TodoStruct> = serde_json::from_str(&read_json)?;
+    let mut edited_count = 0;
+    json_todos.iter_mut().for_each(|t| {
+        t.tag = "NONE".to_owned();
+        edited_count += 1;
+    });
+    let write_json: String = serde_json::to_string_pretty(&json_todos)?;
+    std::fs::write(path, write_json)?;
+    Ok(edited_count)
 }
 
 pub fn master_add(connection: &Connection, location: &str) -> Result<()> {
@@ -325,30 +304,14 @@ pub fn master_location_count(connection: &Connection, location: &str) -> Result<
     )?)
 }
 
-/// Used by the fix command to distinguish a missing schema from other errors.
-pub fn table_exists(path: &Path) -> Result<bool> {
-    let connection = open_todo_db(path)?;
-    let exists: Option<String> = connection
-        .query_row(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'todo';",
-            [],
-            |row| row.get(0),
-        )
-        .optional()?;
-    if exists.is_none() {
-        return Err(eyre!("todo table does not exist"));
-    }
-    Ok(true)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn test_db() -> (tempfile::TempDir, PathBuf) {
         let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join(TODO_DB_FILE);
-        init_db(&path).unwrap();
+        let path = directory.path().join(TODO_JSON_FILE);
+        init_json(&path).unwrap();
         (directory, path)
     }
 
@@ -370,17 +333,17 @@ mod tests {
         let connection = create_master_db(home.path()).unwrap();
         assert!(master_db_path(home.path()).exists());
 
-        master_add(&connection, "/tmp/one/.cldl.db").unwrap();
-        assert!(master_has_location(&connection, "/tmp/one/.cldl.db").unwrap());
-        assert!(!master_has_location(&connection, "/tmp/two/.cldl.db").unwrap());
+        master_add(&connection, "/tmp/one/.cldl.json").unwrap();
+        assert!(master_has_location(&connection, "/tmp/one/.cldl.json").unwrap());
+        assert!(!master_has_location(&connection, "/tmp/two/.cldl.json").unwrap());
         assert_eq!(master_locations(&connection).unwrap().len(), 1);
         assert_eq!(
-            master_location_count(&connection, "/tmp/one/.cldl.db").unwrap(),
+            master_location_count(&connection, "/tmp/one/.cldl.json").unwrap(),
             1
         );
 
-        master_remove(&connection, "/tmp/one/.cldl.db").unwrap();
-        assert!(!master_has_location(&connection, "/tmp/one/.cldl.db").unwrap());
+        master_remove(&connection, "/tmp/one/.cldl.json").unwrap();
+        assert!(!master_has_location(&connection, "/tmp/one/.cldl.json").unwrap());
     }
 
     #[test]
@@ -457,66 +420,5 @@ mod tests {
         let (_directory, path) = test_db();
         assert!(!entry_exists(&path, "missing").unwrap());
         assert!(entry_content(&path, "missing").unwrap().is_none());
-    }
-
-    #[test]
-    fn empty_content_counts_as_missing() {
-        let (_directory, path) = test_db();
-        let mut todo = entry("empty", 1, "NONE");
-        todo.content = String::new();
-        insert_entry(&path, &todo).unwrap();
-        assert!(!entry_exists(&path, "empty").unwrap());
-    }
-
-    #[test]
-    fn schema_repair_adds_missing_columns() {
-        let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join(TODO_DB_FILE);
-        let connection = open_todo_db(&path).unwrap();
-        connection
-            .execute(
-                "CREATE TABLE todo(title VARCHAR UNIQUE NOT NULL, content VARCHAR NOT NULL, time INTEGER NOT NULL);",
-                [],
-            )
-            .unwrap();
-        drop(connection);
-
-        let added = ensure_todo_schema(&path).unwrap();
-        assert_eq!(added, vec!["priority", "tag", "file", "line"]);
-        assert!(table_exists(&path).unwrap());
-        assert!(ensure_todo_schema(&path).unwrap().is_empty());
-    }
-
-    #[test]
-    fn null_priorities_can_be_replaced() {
-        let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join(TODO_DB_FILE);
-        let connection = open_todo_db(&path).unwrap();
-        connection
-            .execute(
-                "CREATE TABLE todo(
-                    title VARCHAR UNIQUE NOT NULL,
-                    content VARCHAR NOT NULL,
-                    time INTEGER NOT NULL,
-                    priority INTEGER,
-                    tag VARCHAR NOT NULL,
-                    file VARCHAR NOT NULL,
-                    line INTEGER NOT NULL
-                 );",
-                [],
-            )
-            .unwrap();
-        connection
-            .execute(
-                "INSERT INTO todo(title, content, time, priority, tag, file, line)
-                 VALUES('null', 'content', 1, NULL, 'NONE', 'NO_FILE', 1);",
-                [],
-            )
-            .unwrap();
-        drop(connection);
-
-        default_null_priorities(&path, 5).unwrap();
-        let todos = get_todo_slice(&path, ListTag::All, "").unwrap();
-        assert_eq!(todos[0].priority, 5);
     }
 }

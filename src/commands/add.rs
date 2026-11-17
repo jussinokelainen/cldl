@@ -61,7 +61,7 @@ pub fn add_todo(
         return Ok(());
     }
 
-    let db_path = db::local_db_path(cwd);
+    let db_path = db::local_json_path(cwd);
     if db::entry_exists(&db_path, title)? {
         ui::error("Failed to add new todo. Please select a unique title.");
         return Ok(());

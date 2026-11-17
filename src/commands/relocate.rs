@@ -10,7 +10,7 @@ pub fn relocate_todo(
     cwd: &Path,
     ask_rm_on_check: bool,
 ) -> Result<()> {
-    let path = db::local_db_path(cwd);
+    let path = db::local_json_path(cwd);
     let path_string = path.to_string_lossy();
 
     if db::master_location_count(master, &path_string)? < 1 {

@@ -60,7 +60,7 @@ impl TestEnvironment {
     }
 
     fn local_db(&self) -> std::path::PathBuf {
-        self.work.path().join(".cldl.db")
+        self.work.path().join(".cldl.json")
     }
 }
 
@@ -386,7 +386,7 @@ fn check_directories_finds_and_adds_hidden_lists() {
     let environment = TestEnvironment::new();
     let hidden_directory = environment.work.path().join("nested/project");
     std::fs::create_dir_all(&hidden_directory).unwrap();
-    let hidden_db = hidden_directory.join(".cldl.db");
+    let hidden_db = hidden_directory.join(".cldl.json");
     std::fs::write(&hidden_db, "").unwrap();
 
     let config_directory = environment.home.path().join(".config/cldl");

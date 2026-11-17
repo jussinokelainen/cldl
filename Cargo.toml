@@ -2,10 +2,8 @@
 name = "cldl"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.89"
 license = "GPL-3.0-only"
 description = "Directory specific command line todo lists"
-repository = "https://github.com/jussinokelainen/cldl-rs"
 
 [dependencies]
 chrono = "0.4"
@@ -14,6 +12,7 @@ color-eyre = "0.6"
 iana-time-zone = "0.1"
 rusqlite = { version = "0.43", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.154"
 terminal_size = "0.4"
 toml = "0.8"
 
@@ -23,3 +22,6 @@ tempfile = "3"
 [profile.release]
 strip = true
 lto = true
+
+[profile.dev]
+debug = "line-tables-only"

@@ -39,7 +39,7 @@ pub fn list_todo(
         return Ok(());
     }
 
-    let db_path = db::local_db_path(cwd);
+    let db_path = db::local_json_path(cwd);
     let todos = db::get_todo_slice(&db_path, filter, tag)?;
     if todos.is_empty() {
         match filter {
@@ -129,7 +129,7 @@ pub fn format_list_items(
             apply_padding,
         ));
 
-        if row.content != "[ EMPTY ]" {
+        if row.content != "[ EMPTY ]" && row.content != "" {
             let wrapped_content = util::wordwrap(&row.content, MAX_WIDTH as usize);
             for line in wrapped_content.split('\n') {
                 let line = if line.len() % 2 != 0 && row.title.chars().count() % 2 != 0 {

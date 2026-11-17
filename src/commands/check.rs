@@ -90,12 +90,12 @@ fn collect_databases(path: &Path, found: &mut Vec<String>) -> io::Result<()> {
             if file_type.is_dir() {
                 collect_databases(&entry_path, found)?;
             } else if entry_path.file_name().and_then(|name| name.to_str())
-                == Some(db::TODO_DB_FILE)
+                == Some(db::TODO_JSON_FILE)
             {
                 found.push(entry_path.to_string_lossy().into_owned());
             }
         }
-    } else if path.file_name().and_then(|name| name.to_str()) == Some(db::TODO_DB_FILE) {
+    } else if path.file_name().and_then(|name| name.to_str()) == Some(db::TODO_JSON_FILE) {
         found.push(path.to_string_lossy().into_owned());
     }
 
@@ -141,8 +141,8 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let nested = root.path().join("a").join("b");
         std::fs::create_dir_all(&nested).unwrap();
-        let first = root.path().join(".cldl.db");
-        let second = nested.join(".cldl.db");
+        let first = root.path().join(".cldl.json");
+        let second = nested.join(".cldl.json");
         std::fs::write(&first, "").unwrap();
         std::fs::write(&second, "").unwrap();
         std::fs::write(root.path().join("not-a-database"), "").unwrap();

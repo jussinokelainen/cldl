@@ -14,7 +14,7 @@ pub fn rename_todo(cwd: &Path, old_title: &str, colors: &ColorConf) -> Result<()
         return Ok(());
     }
 
-    let db_path = db::local_db_path(cwd);
+    let db_path = db::local_json_path(cwd);
     if db::entry_content(&db_path, old_title)?.is_none() {
         ui::error(&format!("No todo list entry with title: {old_title}"));
         return Ok(());

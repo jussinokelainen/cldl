@@ -59,7 +59,7 @@ fn handle_parsing(
         "edit" => return handle_edit(cwd, &conf, &args[1..]),
         "set" => return handle_set(cwd, &args[1..]),
         "rename" => return handle_rename(cwd, &conf, &args[1..]),
-        "fix" => return handle_fix(cwd, &conf, &args[1..]),
+        "fix" => return handle_fix(cwd, &args[1..]),
         "check" => return handle_check(home, master, &conf, &args[1..]),
         "relocate" => return handle_relocate(home, cwd, master, &conf, &args[1..]),
         "delete-lists" => return commands::delete_lists::delete_saved_lists(master, home),
@@ -443,7 +443,7 @@ fn handle_rename(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
     commands::rename::rename_todo(cwd, &title, &conf.colors)
 }
 
-fn handle_fix(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
+fn handle_fix(cwd: &Path, args: &[String]) -> Result<()> {
     if !db::todo_exists(cwd) {
         ui::error("No todo exists in current directory!");
         return Ok(());
@@ -455,7 +455,7 @@ fn handle_fix(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
         return Ok(());
     }
 
-    commands::fix::fix_todo_table(cwd, conf.priority.default)
+    commands::fix::fix_todo_table()
 }
 
 fn handle_check(home: &Path, master: &Connection, conf: &Config, args: &[String]) -> Result<()> {

@@ -13,7 +13,7 @@ pub fn edit_todo(cwd: &Path, title: &str, conf: &EditConf, colors: &ColorConf) -
         return Ok(());
     }
 
-    let db_path = db::local_db_path(cwd);
+    let db_path = db::local_json_path(cwd);
     let content = match db::entry_content(&db_path, title)? {
         Some(content) => content,
         None => {
