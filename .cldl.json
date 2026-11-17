@@ -1,0 +1,20 @@
+[
+  {
+    "title": "json output",
+    "content": "maybe implement the ability to output the todo list as json, so the nvim plugin and other stuff can use it instead of having to interact with the database themselves",
+    "time": 1784683954,
+    "priority": 6,
+    "tag": "NONE",
+    "file": "NO_FILE",
+    "line": 1
+  },
+  {
+    "title": "comments",
+    "content": "possibly figure out autoindenting of added comment lines and come up with better text for the comment",
+    "time": 1783789394,
+    "priority": 4,
+    "tag": "NONE",
+    "file": "NO_FILE",
+    "line": 1
+  }
+]
