@@ -263,6 +263,62 @@ mod tests {
             Palette::from_conf(&colors).unwrap_err(),
             "Failed to parse urgent color"
         );
+        let colors = ColorConf {
+            default: "nope".to_string(),
+            ..ColorConf::default()
+        };
+        assert_eq!(
+            Palette::from_conf(&colors).unwrap_err(),
+            "Failed to parse default color"
+        );
+        let colors = ColorConf {
+            wip: "nope".to_string(),
+            ..ColorConf::default()
+        };
+        assert_eq!(
+            Palette::from_conf(&colors).unwrap_err(),
+            "Failed to parse wip color"
+        );
+        let colors = ColorConf {
+            dim: "nope".to_string(),
+            ..ColorConf::default()
+        };
+        assert_eq!(
+            Palette::from_conf(&colors).unwrap_err(),
+            "Failed to parse dim color"
+        );
+        let colors = ColorConf {
+            content: "nope".to_string(),
+            ..ColorConf::default()
+        };
+        assert_eq!(
+            Palette::from_conf(&colors).unwrap_err(),
+            "Failed to parse content color"
+        );
+        let colors = ColorConf {
+            border: "nope".to_string(),
+            ..ColorConf::default()
+        };
+        assert_eq!(
+            Palette::from_conf(&colors).unwrap_err(),
+            "Failed to parse border color"
+        );
+        let colors = ColorConf {
+            tag: "nope".to_string(),
+            ..ColorConf::default()
+        };
+        assert_eq!(
+            Palette::from_conf(&colors).unwrap_err(),
+            "Failed to parse tag color"
+        );
+        let colors = ColorConf {
+            file: "nope".to_string(),
+            ..ColorConf::default()
+        };
+        assert_eq!(
+            Palette::from_conf(&colors).unwrap_err(),
+            "Failed to parse file color"
+        );
     }
 
     #[test]

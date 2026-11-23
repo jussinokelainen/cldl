@@ -46,7 +46,7 @@ pub fn old_db_exists(cwd: &Path) -> bool {
     cwd.join(TODO_DB_FILE).exists()
 }
 
-fn old_db_path(cwd: &Path) -> PathBuf {
+pub fn old_db_path(cwd: &Path) -> PathBuf {
     cwd.join(TODO_DB_FILE)
 }
 
@@ -273,6 +273,70 @@ pub fn clear_tags(path: &Path) -> Result<usize> {
     });
     write_json(path, &todos)?;
     Ok(edited_count)
+}
+
+pub fn open_old_db(path: &Path) -> Result<Connection> {
+    Ok(Connection::open(path)?)
+}
+
+pub fn default_null_priorities(path: &Path, default_priority: i64) -> Result<usize> {
+    let connection = open_old_db(path)?;
+    Ok(connection.execute(
+        "UPDATE todo SET priority = ?1 WHERE priority IS NULL;",
+        [default_priority],
+    )?)
+}
+
+/// Add any missing columns to an existing todo table. Returns the names of
+/// the columns that were added.
+pub fn ensure_todo_schema(path: &Path) -> Result<Vec<&'static str>> {
+    let connection = open_old_db(path)?;
+
+    let mut statement = connection.prepare("PRAGMA table_info(todo)")?;
+    let columns = statement.query_map([], |row| row.get::<_, String>(1))?;
+    let mut present = Vec::new();
+    for column in columns {
+        present.push(column?);
+    }
+
+    let mut added = Vec::new();
+    for (name, definition) in [
+        (
+            "title",
+            r#"ALTER TABLE todo ADD COLUMN title VARCHAR UNIQUE NOT NULL DEFAULT "NONE";"#,
+        ),
+        (
+            "content",
+            r#"ALTER TABLE todo ADD COLUMN content VARCHAR NOT NULL DEFAULT "[ EMPTY ]";"#,
+        ),
+        (
+            "time",
+            "ALTER TABLE todo ADD COLUMN time INTEGER NOT NULL DEFAULT 1;",
+        ),
+        (
+            "priority",
+            "ALTER TABLE todo ADD COLUMN priority INTEGER NOT NULL DEFAULT 1;",
+        ),
+        (
+            "tag",
+            r#"ALTER TABLE todo ADD COLUMN tag VARCHAR NOT NULL DEFAULT "NONE";"#,
+        ),
+        (
+            "file",
+            r#"ALTER TABLE todo ADD COLUMN file VARCHAR NOT NULL DEFAULT "NO_FILE";"#,
+        ),
+        (
+            "line",
+            "ALTER TABLE todo ADD COLUMN line INTEGER NOT NULL DEFAULT 1;",
+        ),
+    ] {
+        if !present.iter().any(|column| column == name) {
+            connection.execute(definition, [])?;
+            added.push(name);
+        }
+    }
+
+    Ok(added)
 }
 
 pub fn master_add(connection: &Connection, location: &str) -> Result<()> {

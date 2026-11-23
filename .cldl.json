@@ -16,5 +16,14 @@
     "tag": "NONE",
     "file": "NO_FILE",
     "line": 1
+  },
+  {
+    "title": "titles",
+    "content": "Add a subcommand to list all the titles like the list_commands, so completion can be done for them aswell",
+    "time": 1795105242,
+    "priority": 10,
+    "tag": "NONE",
+    "file": "NO_FILE",
+    "line": 1
   }
 ]
