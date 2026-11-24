@@ -129,6 +129,7 @@ pub const HELP_LIST: &str = r#"Help for cldl list:
                      | get pagered, location lists don't
         --tag, -t    | Only list entries with a certain tag
         --except, -e | Only list entries without a certain tag
+        --json, -j   | List the todo content as raw json
 
     Show content in a local todo list, or alternatively with '--all'
     show all locations with todo lists"#;

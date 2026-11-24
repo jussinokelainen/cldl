@@ -19,6 +19,7 @@ pub fn list_todo(
     pager: bool,
     filter: ListTag,
     tag: &str,
+    json: bool,
 ) -> Result<()> {
     let timezone = AppTimeZone::parse(&config.general.timezone)
         .map_err(|_| eyre!("Failed to parse timezone"))?;
@@ -61,15 +62,25 @@ pub fn list_todo(
         return Ok(());
     }
 
-    let pager = if todos.len() == 1 { !pager } else { pager };
-    let output = format_list_items(
-        &todos,
-        &timezone,
-        urgent_priority,
-        wip_priority,
-        &palette,
-        pager,
-    );
+    let pager = if json {
+        false
+    } else if todos.len() == 1 {
+        !pager
+    } else {
+        pager
+    };
+
+    let output = match json {
+        false => format_list_items(
+            &todos,
+            &timezone,
+            urgent_priority,
+            wip_priority,
+            &palette,
+            pager,
+        ),
+        true => format_list_json(&todos),
+    };
     print_list(&output, pager);
     Ok(())
 }
@@ -80,6 +91,15 @@ fn print_list(output: &str, page: bool) {
     } else {
         print!("{output}");
     }
+}
+
+/// Creates a string of prettified json from the todos. If there is an error
+/// converting the todo structs to json, returns an empty string.
+/// Does not convert the timestamp to readable text.
+fn format_list_json(todos: &[TodoStruct]) -> String {
+    let mut output = serde_json::to_string_pretty(&todos).unwrap_or_default();
+    output.push('\n');
+    output
 }
 
 /// Format all entries into the decorated box shown by `cldl list`.

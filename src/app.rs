@@ -257,18 +257,20 @@ fn handle_list(
     args: &[String],
 ) -> Result<()> {
     let flagset = add_value_flags(
-        add_flags(base_flags(), &["a", "all", "p", "pager"]),
+        add_flags(base_flags(), &["a", "all", "p", "pager", "j", "json"]),
         &["t", "tag", "e", "except"],
     );
     let parsed = parse_or_exit(flagset, args, help::USAGE_LIST);
 
     let mut list_all = false;
     let mut pager = true;
+    let mut json = false;
 
     for flag in flags_of(&parsed) {
         match flag.as_str() {
             "a" | "all" => list_all = true,
             "p" | "pager" => pager = false,
+            "j" | "json" => json = true,
             "h" | "help" => {
                 help::print_help(help::HELP_LIST);
                 return Ok(());
@@ -302,6 +304,7 @@ fn handle_list(
         pager,
         filter_by_tag,
         &tag,
+        json,
     )
 }
 

@@ -1,14 +1,5 @@
 [
   {
-    "title": "json output",
-    "content": "maybe implement the ability to output the todo list as json, so the nvim plugin and other stuff can use it instead of having to interact with the database themselves",
-    "time": 1784683954,
-    "priority": 6,
-    "tag": "NONE",
-    "file": "NO_FILE",
-    "line": 1
-  },
-  {
     "title": "comments",
     "content": "possibly figure out autoindenting of added comment lines and come up with better text for the comment",
     "time": 1783789394,
@@ -22,6 +13,24 @@
     "content": "Add a subcommand to list all the titles like the list_commands, so completion can be done for them aswell",
     "time": 1795105242,
     "priority": 10,
+    "tag": "NONE",
+    "file": "NO_FILE",
+    "line": 1
+  },
+  {
+    "title": "done tags",
+    "content": "add the ability to set all todos with the same tags as done",
+    "time": 1795477262,
+    "priority": 9,
+    "tag": "NONE",
+    "file": "NO_FILE",
+    "line": 1
+  },
+  {
+    "title": "removing",
+    "content": "separate setting as done and removing, so that setting a todo as done doesn't remove it from the json file, it just doesn't get listed. Also add a subcommand that clears all done todos",
+    "time": 1795477362,
+    "priority": 11,
     "tag": "NONE",
     "file": "NO_FILE",
     "line": 1
