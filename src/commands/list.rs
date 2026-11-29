@@ -163,7 +163,10 @@ pub fn format_list_items(
         if row.content != "[ EMPTY ]" && !row.content.is_empty() {
             let wrapped_content = util::wordwrap(&row.content, MAX_WIDTH as usize);
             for line in wrapped_content.split('\n') {
-                let line = if line.len() % 2 != 0 && row.title.chars().count() % 2 != 0 {
+                let line = if line.len() % 2 != 0
+                    && line.len() < MAX_WIDTH as usize
+                    && row.title.chars().count() % 2 != 0
+                {
                     format!(" {line}")
                 } else {
                     line.to_string()
