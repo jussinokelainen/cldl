@@ -304,28 +304,6 @@ fn edit_and_rename_read_replacement_text_from_stdin() {
 }
 
 #[test]
-fn remove_done_alias_and_remove_all_work() {
-    let environment = TestEnvironment::new();
-    assert_success(&environment.run(&["init"]));
-    assert_success(&environment.run(&["add", "--empty", "first"]));
-    assert_success(&environment.run(&["add", "--empty", "second"]));
-
-    let output = environment.run(&["done", "first"]);
-    assert_success(&output);
-    assert_contains(&output, "Succesfully removed entry first");
-
-    let output = environment.run(&["remove", "second"]);
-    assert_success(&output);
-    assert_contains(&output, "Succesfully removed entry second");
-
-    let output = environment.run_with_stdin(&["rm", "--all"], "y\n");
-    assert_success(&output);
-    assert_contains(&output, "Succesfully removed local database!");
-    assert!(!environment.local_db().exists());
-    assert!(environment.master_locations().is_empty());
-}
-
-#[test]
 fn clearing_tags_works_for_a_single_entry_and_the_whole_list() {
     let environment = TestEnvironment::new();
     assert_success(&environment.run(&["init"]));

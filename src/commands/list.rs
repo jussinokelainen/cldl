@@ -402,6 +402,7 @@ mod tests {
             tag: "NONE".to_string(),
             file: "NO_FILE".to_string(),
             line: 1,
+            done: None,
         }
     }
 
