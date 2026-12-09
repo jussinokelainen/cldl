@@ -110,6 +110,8 @@ pub fn get_todo_slice(
 
     if !show_done {
         todos.retain(|t| t.done != Some(true));
+    } else {
+        todos.retain(|t| t.done == Some(true));
     }
 
     todos.sort_by(|a, b| b.partial_cmp(a).unwrap());
@@ -144,12 +146,12 @@ pub fn update_content(path: &Path, content: &str, title: &str) -> Result<usize> 
     Ok(edited_count)
 }
 
-pub fn set_done(path: &Path, title: &str) -> Result<usize> {
+pub fn set_done_to(path: &Path, title: &str, value: bool) -> Result<usize> {
     let mut todos = read_json(path)?;
     let mut edited_count = 0;
     todos.iter_mut().for_each(|t| {
         if t.title.to_uppercase() == title.to_uppercase() {
-            t.done = Some(true);
+            t.done = Some(value);
             edited_count += 1;
         }
     });

@@ -3,18 +3,22 @@ use std::path::Path;
 
 use crate::{help, json, ui};
 
-pub fn set_as_done(cwd: &Path, title: &str) -> Result<()> {
+pub fn set_done_value(cwd: &Path, title: &str, value: bool) -> Result<()> {
     if title.is_empty() {
         print!("{}", help::USAGE_DONE);
         return Ok(());
     }
 
     let path = json::local_json_path(cwd);
-    let rows_affected = json::set_done(&path, title)?;
+    let rows_affected = json::set_done_to(&path, title, value)?;
     if rows_affected == 0 {
         ui::error(&format!("No entry found with title {title}"));
     } else {
-        ui::ok(&format!("Succesfully set entry {title} as done"));
+        let done_txt = match value {
+            true => "done",
+            false => "undone",
+        };
+        ui::ok(&format!("Succesfully set entry {title} as {done_txt}"));
     }
 
     Ok(())

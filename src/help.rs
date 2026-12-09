@@ -130,6 +130,7 @@ pub const HELP_LIST: &str = r#"Help for cldl list:
         --tag, -t    | Only list entries with a certain tag
         --except, -e | Only list entries without a certain tag
         --json, -j   | List the todo content as raw json
+        --done, -d   | List done todo entries instead of undone ones
 
     Show content in a local todo list, or alternatively with '--all'
     show all locations with todo lists"#;
@@ -176,8 +177,9 @@ pub const USAGE_DONE: &str = "Usage: cldl done [-h | --help] [-c | --clear] <tit
 
 pub const HELP_DONE: &str = r#"Help for cldl done:
     Available arguments:
-        --help, -h  | Show help for cldl rm
-        --clear, -c | Clears all done todos from the json file.
+        --help, -h   | Show help for cldl rm
+        --clear, -c  | Clears all done todos from the json file.
+        --undone, -u | Sets the todo entry as undone
 
     Use 'cldl done <title>' where <title> is the title
     for the list entry to be set as done. When using the --clear

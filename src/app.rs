@@ -258,7 +258,10 @@ fn handle_list(
     args: &[String],
 ) -> Result<()> {
     let flagset = add_value_flags(
-        add_flags(base_flags(), &["a", "all", "p", "pager", "j", "json"]),
+        add_flags(
+            base_flags(),
+            &["a", "all", "p", "pager", "j", "json", "d", "done"],
+        ),
         &["t", "tag", "e", "except"],
     );
     let parsed = parse_or_exit(flagset, args, help::USAGE_LIST);
@@ -266,9 +269,11 @@ fn handle_list(
     let mut list_all = false;
     let mut pager = true;
     let mut json = false;
+    let mut list_done = false;
 
     for flag in flags_of(&parsed) {
         match flag.as_str() {
+            "d" | "done" => list_done = true,
             "a" | "all" => list_all = true,
             "p" | "pager" => pager = false,
             "j" | "json" => json = true,
@@ -306,6 +311,7 @@ fn handle_list(
         filter_by_tag,
         &tag,
         json,
+        list_done,
     )
 }
 
@@ -349,11 +355,15 @@ fn handle_done(cwd: &Path, args: &[String]) -> Result<()> {
         return Ok(());
     }
 
-    let flagset = add_flags(base_flags(), &["c", "clear"]);
+    let flagset = add_flags(base_flags(), &["c", "clear", "u", "undone"]);
     let parsed = parse_or_exit(flagset, args, help::USAGE_RM);
+    // Goal 'done' value of the entry, declared as mut here since
+    // --undone might set it to false.
+    let mut wanted_value = true;
 
     for flag in flags_of(&parsed) {
         match flag.as_str() {
+            "u" | "undone" => wanted_value = false,
             "c" | "clear" => {
                 commands::done::clear_done_todos(cwd)?;
                 return Ok(());
@@ -367,7 +377,7 @@ fn handle_done(cwd: &Path, args: &[String]) -> Result<()> {
     }
 
     let title = joined_normal(&parsed);
-    commands::done::set_as_done(cwd, &title)
+    commands::done::set_done_value(cwd, &title, wanted_value)
 }
 
 fn handle_edit(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {

@@ -21,6 +21,7 @@ pub fn list_todo(
     filter: ListTag,
     tag: &str,
     json: bool,
+    list_done: bool,
 ) -> Result<()> {
     let timezone = AppTimeZone::parse(&config.general.timezone)
         .map_err(|_| eyre!("Failed to parse timezone"))?;
@@ -53,7 +54,7 @@ pub fn list_todo(
     }
 
     let db_path = json::local_json_path(cwd);
-    let todos = json::get_todo_slice(&db_path, filter, tag, false)?;
+    let todos = json::get_todo_slice(&db_path, filter, tag, list_done)?;
     if todos.is_empty() {
         match filter {
             ListTag::Only => ui::info(&format!("No entries with tag {tag}")),
