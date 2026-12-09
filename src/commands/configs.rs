@@ -3,8 +3,6 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
-use crate::ui;
-
 pub const DEFAULT_CONFIG_SOURCES: &[&str] = &[
     "/usr/share/cldl/default_config.toml",
     "/opt/homebrew/share/cldl/default_config.toml",
@@ -20,7 +18,7 @@ pub fn generate_configs_from(home: &Path, sources: &[&str]) -> Result<()> {
     let config_file = config_directory.join("config.toml");
 
     if config_file.exists() {
-        ui::info("Config file already exists, nothing to do.");
+        clikit::info!("Config file already exists, nothing to do.");
         return Ok(());
     }
 
@@ -39,7 +37,7 @@ pub fn generate_configs_from(home: &Path, sources: &[&str]) -> Result<()> {
         .open(&config_file)?
         .sync_all()?;
 
-    ui::ok("Successfully generated config file.");
+    clikit::ok!("Successfully generated config file.");
     Ok(())
 }
 

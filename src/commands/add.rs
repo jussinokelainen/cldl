@@ -43,15 +43,15 @@ pub fn add_todo(
     if !json::todo_exists(cwd) {
         if db::old_db_exists(cwd) {
             db::convert_db_to_json(master, cwd)?;
-            ui::info(&format!(
+            clikit::info!(
                 "Converted SQLite todo to json, ./{} can be removed",
                 TODO_DB_FILE
-            ));
+            );
         } else {
             let initialize = if conf.auto_init {
                 true
             } else {
-                ui::info("Not todo currently exists in this directory");
+                clikit::info!("Not todo currently exists in this directory");
                 ui::ask_yes_no("Do you want to initialize a new one?")
             };
 
@@ -65,14 +65,14 @@ pub fn add_todo(
     }
 
     if title.is_empty() {
-        ui::info("Title is required");
+        clikit::info!("Title is required");
         print!("{}", crate::help::USAGE_ADD);
         return Ok(());
     }
 
     let db_path = json::local_json_path(cwd);
     if json::entry_exists(&db_path, title)? {
-        ui::error("Failed to add new todo. Please select a unique title.");
+        clikit::error!("Failed to add new todo. Please select a unique title.");
         return Ok(());
     }
 
@@ -90,7 +90,7 @@ pub fn add_todo(
         let line = match util::read_line() {
             Ok(line) => line,
             Err(_) => {
-                ui::error("Error reading input, did text end with a newline");
+                clikit::error!("Error reading input, did text end with a newline");
                 print!("{}", crate::help::USAGE_ADD);
                 return Ok(());
             }
@@ -137,7 +137,7 @@ pub fn add_todo(
         &comment_line,
     );
 
-    ui::ok(&format!("Successfully added new todo {title}"));
+    clikit::ok!("Successfully added new todo {title}");
     Ok(())
 }
 
@@ -152,14 +152,14 @@ fn ask_priority(palette: &ui::Palette) -> i64 {
         let answer = match util::read_line() {
             Ok(answer) => answer,
             Err(_) => {
-                ui::error("Error reading input, try again.");
+                clikit::error!("Error reading input, try again.");
                 continue;
             }
         };
 
         match answer.trim().parse::<i64>() {
             Ok(priority) => return priority,
-            Err(_) => ui::error("Input must be an integer, try again."),
+            Err(_) => clikit::error!("Input must be an integer, try again."),
         }
     }
 }
@@ -172,7 +172,7 @@ fn ask_tag(palette: &ui::Palette) -> String {
         let answer = match util::read_line() {
             Ok(answer) => answer,
             Err(_) => {
-                ui::error("Error reading input, try again.");
+                clikit::error!("Error reading input, try again.");
                 continue;
             }
         };

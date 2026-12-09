@@ -1,3 +1,4 @@
+use clikit::flagger::{self, Arguments, Flagset};
 use color_eyre::Result;
 use rusqlite::Connection;
 use std::path::Path;
@@ -5,13 +6,12 @@ use std::process;
 
 use crate::commands;
 use crate::config::Config;
-use crate::flagger::{self, Arguments, Flagset};
 use crate::json::{self, ListTag};
-use crate::{db, help, ui, util};
+use crate::{db, help, util};
 
 pub fn run() -> Result<()> {
     let Some(home) = util::home_dir() else {
-        ui::error("Failed to get config directory");
+        clikit::error!("Failed to get config directory");
         return Ok(());
     };
 
@@ -22,7 +22,7 @@ pub fn run() -> Result<()> {
     let conf = match Config::load(&config_file) {
         Some(conf) => conf,
         None => {
-            ui::info("No config file found.");
+            clikit::info!("No config file found.");
             Config::default()
         }
     };
@@ -70,14 +70,14 @@ fn handle_parsing(
     let parsed = match parse_flags(base_flags(), args) {
         Ok(parsed) => parsed,
         Err(_) => {
-            ui::error("Bad arguments");
+            clikit::error!("Bad arguments");
             help::main_usage();
             process::exit(1);
         }
     };
 
     if flags_of(&parsed).is_empty() && value_flags_of(&parsed).is_empty() {
-        ui::error("Bad arguments");
+        clikit::error!("Bad arguments");
         help::main_usage();
         process::exit(1);
     }
@@ -121,7 +121,10 @@ fn add_optional_flags(mut flagset: Flagset, flags: &[&'static str]) -> Flagset {
     flagset
 }
 
-fn parse_flags(flagset: Flagset, args: &[String]) -> Result<Arguments> {
+fn parse_flags(
+    flagset: Flagset,
+    args: &[String],
+) -> Result<Arguments, clikit::flagger::FlaggerError> {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     flagger::parse_args(flagset, Some(&args))
 }
@@ -152,7 +155,7 @@ fn parse_or_exit(flagset: Flagset, args: &[String], usage: &str) -> Arguments {
     match parse_flags(flagset, args) {
         Ok(parsed) => parsed,
         Err(_) => {
-            ui::error("Bad Arguments");
+            clikit::error!("Bad Arguments");
             print!("{usage}");
             process::exit(1);
         }
@@ -205,14 +208,14 @@ fn handle_add(cwd: &Path, master: &Connection, conf: &Config, args: &[String]) -
                 if Path::new(value).exists() {
                     data.file_path = value.clone();
                 } else {
-                    ui::error("Specified file not found");
+                    clikit::error!("Specified file not found");
                     process::exit(1);
                 }
             }
             "l" | "line" => match value.parse::<i64>() {
                 Ok(line_number) => data.file_line = line_number,
                 Err(_) => {
-                    ui::error("Invalid number for line number");
+                    clikit::error!("Invalid number for line number");
                     process::exit(1);
                 }
             },
@@ -222,7 +225,7 @@ fn handle_add(cwd: &Path, master: &Connection, conf: &Config, args: &[String]) -
                     add_conf.ask_priority = false;
                 }
                 Err(_) => {
-                    ui::error("Priority value must be integer");
+                    clikit::error!("Priority value must be integer");
                     return Ok(());
                 }
             },
@@ -230,7 +233,7 @@ fn handle_add(cwd: &Path, master: &Connection, conf: &Config, args: &[String]) -
                 "true" => add_conf.auto_init = true,
                 "false" => add_conf.auto_init = false,
                 _ => {
-                    ui::error(&format!("Bad value for auto-init: {value}"));
+                    clikit::error!("Bad value for auto-init: {value}");
                     return Ok(());
                 }
             },
@@ -317,7 +320,7 @@ fn handle_list(
 
 fn handle_remove(cwd: &Path, master: &Connection, conf: &Config, args: &[String]) -> Result<()> {
     if !json::todo_exists(cwd) {
-        ui::error("No todo exists in current directory!");
+        clikit::error!("No todo exists in current directory!");
         return Ok(());
     }
 
@@ -351,7 +354,7 @@ fn handle_remove(cwd: &Path, master: &Connection, conf: &Config, args: &[String]
 
 fn handle_done(cwd: &Path, args: &[String]) -> Result<()> {
     if !json::todo_exists(cwd) {
-        ui::error("No todo exists in current directory!");
+        clikit::error!("No todo exists in current directory!");
         return Ok(());
     }
 
@@ -382,7 +385,7 @@ fn handle_done(cwd: &Path, args: &[String]) -> Result<()> {
 
 fn handle_edit(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
     if !json::todo_exists(cwd) {
-        ui::error("No todo exists in current directory!");
+        clikit::error!("No todo exists in current directory!");
         return Ok(());
     }
 
@@ -398,7 +401,7 @@ fn handle_edit(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
                 return Ok(());
             }
             _ => {
-                ui::error("Bad Arguments");
+                clikit::error!("Bad Arguments");
                 print!("{}", help::USAGE_EDIT);
                 process::exit(1);
             }
@@ -411,7 +414,7 @@ fn handle_edit(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
 
 fn handle_set(cwd: &Path, args: &[String]) -> Result<()> {
     if !json::todo_exists(cwd) {
-        ui::error("No todo exists in current directory!");
+        clikit::error!("No todo exists in current directory!");
         return Ok(());
     }
 
@@ -438,7 +441,7 @@ fn handle_set(cwd: &Path, args: &[String]) -> Result<()> {
                 if Path::new(value).exists() || value == "NO_FILE" {
                     commands::set::set_filepath_to_entry(cwd, &title, value)?;
                 } else {
-                    ui::error("Specified file not found");
+                    clikit::error!("Specified file not found");
                     process::exit(1);
                 }
             }
@@ -447,7 +450,7 @@ fn handle_set(cwd: &Path, args: &[String]) -> Result<()> {
                     commands::set::set_fileline_to_entry(cwd, &title, line_number)?;
                 }
                 Err(_) => {
-                    ui::error("Invalid number for line number");
+                    clikit::error!("Invalid number for line number");
                     process::exit(1);
                 }
             },
@@ -456,7 +459,7 @@ fn handle_set(cwd: &Path, args: &[String]) -> Result<()> {
                     commands::set::edit_priority(cwd, &title, new_priority)?;
                 }
                 Err(_) => {
-                    ui::error("Invalid number for flag priority");
+                    clikit::error!("Invalid number for flag priority");
                     process::exit(1);
                 }
             },
@@ -470,7 +473,7 @@ fn handle_set(cwd: &Path, args: &[String]) -> Result<()> {
 
 fn handle_rename(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
     if !json::todo_exists(cwd) {
-        ui::error("No todo exists in current directory!");
+        clikit::error!("No todo exists in current directory!");
         return Ok(());
     }
 
@@ -486,7 +489,7 @@ fn handle_rename(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
 
 fn handle_fix(cwd: &Path, args: &[String], default_priority: i64) -> Result<()> {
     if !db::old_db_exists(cwd) {
-        ui::error("No old SQLite todo exists in current directory!");
+        clikit::error!("No old SQLite todo exists in current directory!");
         return Ok(());
     }
 
@@ -547,7 +550,7 @@ fn handle_relocate(
     }
 
     if !json::todo_exists(cwd) {
-        ui::error("No todo exists in current directory!");
+        clikit::error!("No todo exists in current directory!");
         return Ok(());
     }
 

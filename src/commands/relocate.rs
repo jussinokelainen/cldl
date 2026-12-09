@@ -2,7 +2,7 @@ use color_eyre::Result;
 use rusqlite::Connection;
 use std::path::Path;
 
-use crate::{commands::check, db, json, ui};
+use crate::{commands::check, db, json};
 
 pub fn relocate_todo(
     master: &Connection,
@@ -14,10 +14,10 @@ pub fn relocate_todo(
     let path_string = path.to_string_lossy();
 
     if db::master_location_count(master, &path_string)? < 1 {
-        ui::info("Adding local todo to location list");
+        clikit::info!("Adding local todo to location list");
         db::master_add(master, &path_string)?;
     } else {
-        ui::info("Todo location already exists in the list");
+        clikit::info!("Todo location already exists in the list");
     }
 
     check::check_todos(master, home, ask_rm_on_check, false, &[], false)

@@ -43,12 +43,12 @@ pub fn list_todo(
         if db::old_db_exists(cwd) {
             // Convert sqlite todo to json
             db::convert_db_to_json(master, cwd)?;
-            ui::info(&format!(
+            clikit::info!(
                 "Converted SQLite todo to json, ./{} can be removed",
                 TODO_DB_FILE
-            ));
+            );
         } else {
-            ui::error("No todo exists in current directory!");
+            clikit::error!("No todo exists in current directory!");
             return Ok(());
         }
     }
@@ -57,9 +57,9 @@ pub fn list_todo(
     let todos = json::get_todo_slice(&db_path, filter, tag, list_done)?;
     if todos.is_empty() {
         match filter {
-            ListTag::Only => ui::info(&format!("No entries with tag {tag}")),
-            ListTag::Except => ui::info(&format!("No entries without tag {tag}")),
-            ListTag::All => ui::info("Todo list empty!"),
+            ListTag::Only => clikit::info!("No entries with tag {tag}"),
+            ListTag::Except => clikit::info!("No entries without tag {tag}"),
+            ListTag::All => clikit::info!("Todo list empty!"),
         }
         return Ok(());
     }
@@ -309,7 +309,7 @@ fn list_all_todo_locations(
         .collect();
 
     if locations.is_empty() {
-        ui::info(
+        clikit::info!(
             "No list locations saved. 'cldl check -d' might help, see 'cldl check -h' for more.",
         );
         return Ok(None);

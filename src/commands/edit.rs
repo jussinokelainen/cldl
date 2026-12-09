@@ -9,7 +9,7 @@ pub fn edit_todo(cwd: &Path, title: &str, conf: &EditConf, colors: &ColorConf) -
     let palette = ui::Palette::from_conf(colors).map_err(|message| eyre!("{message}"))?;
 
     if title.is_empty() {
-        ui::error("Title required");
+        clikit::error!("Title required");
         return Ok(());
     }
 
@@ -17,7 +17,7 @@ pub fn edit_todo(cwd: &Path, title: &str, conf: &EditConf, colors: &ColorConf) -
     let content = match json::entry_content(&db_path, title)? {
         Some(content) => content,
         None => {
-            ui::error(&format!("No todo list entry found with title {title}"));
+            clikit::error!("No todo list entry found with title {title}");
             return Ok(());
         }
     };
@@ -44,7 +44,7 @@ pub fn edit_todo(cwd: &Path, title: &str, conf: &EditConf, colors: &ColorConf) -
     let new_content = match util::read_line() {
         Ok(line) => line,
         Err(_) => {
-            ui::error("Error reading input, did text end with a newline?");
+            clikit::error!("Error reading input, did text end with a newline?");
             print!("{}", help::USAGE_EDIT);
             return Ok(());
         }
@@ -58,6 +58,6 @@ pub fn edit_todo(cwd: &Path, title: &str, conf: &EditConf, colors: &ColorConf) -
     };
 
     json::update_content(&db_path, &new_content, title)?;
-    ui::ok(&format!("Successfully changed content for {title}"));
+    clikit::ok!("Successfully changed content for {title}");
     Ok(())
 }

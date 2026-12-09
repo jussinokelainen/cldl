@@ -6,6 +6,10 @@ license = "AGPL-3.0-only"
 description = "Directory specific command line todo lists"
 
 [dependencies]
+clikit = {
+    git = "https://github.com/jussinokelainen/clikit",
+    tag = "0.1.0",
+}
 chrono = "0.4"
 chrono-tz = "0.10"
 color-eyre = "0.6"

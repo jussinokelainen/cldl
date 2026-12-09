@@ -10,13 +10,13 @@ pub fn rename_todo(cwd: &Path, old_title: &str, colors: &ColorConf) -> Result<()
     let palette = ui::Palette::from_conf(colors).map_err(|message| eyre!("{message}"))?;
 
     if old_title.is_empty() {
-        ui::error("Title required");
+        clikit::error!("Title required");
         return Ok(());
     }
 
     let db_path = json::local_json_path(cwd);
     if json::entry_content(&db_path, old_title)?.is_none() {
-        ui::error(&format!("No todo list entry with title: {old_title}"));
+        clikit::error!("No todo list entry with title: {old_title}");
         return Ok(());
     }
 
@@ -30,7 +30,7 @@ pub fn rename_todo(cwd: &Path, old_title: &str, colors: &ColorConf) -> Result<()
     let new_title = match util::read_line() {
         Ok(line) => line,
         Err(_) => {
-            ui::error("Error reading input, did text end with a newline?");
+            clikit::error!("Error reading input, did text end with a newline?");
             print!("{}", help::USAGE_EDIT);
             return Ok(());
         }
@@ -38,8 +38,6 @@ pub fn rename_todo(cwd: &Path, old_title: &str, colors: &ColorConf) -> Result<()
     let new_title = new_title.trim();
 
     json::update_title(&db_path, new_title, old_title)?;
-    ui::ok(&format!(
-        "Successfully changed title {old_title} to {new_title}"
-    ));
+    clikit::ok!("Successfully changed title {old_title} to {new_title}");
     Ok(())
 }

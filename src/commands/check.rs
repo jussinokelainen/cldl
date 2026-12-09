@@ -27,9 +27,9 @@ fn check_dir_list(
     directory_paths: &[String],
     verbose: bool,
 ) -> Result<()> {
-    ui::info("Checking for hidden cldl lists");
+    clikit::info!("Checking for hidden cldl lists");
     if directory_paths.is_empty() {
-        ui::info("No paths specified to check, nothing to do.");
+        clikit::info!("No paths specified to check, nothing to do.");
         return Ok(());
     }
 
@@ -45,14 +45,14 @@ fn check_dir_list(
 
         let base_path = PathBuf::from(&expanded);
         if !base_path.exists() {
-            ui::info(&format!(
+            clikit::info!(
                 "This specified base directory doesn't exist or was not found: {expanded}"
-            ));
+            );
             continue;
         }
 
         if let Err(error) = collect_databases(&base_path, &mut found) {
-            ui::error(&error.to_string());
+            clikit::error!("{}", &error.to_string());
             return Ok(());
         }
     }
@@ -63,19 +63,19 @@ fn check_dir_list(
 
         if in_master {
             if verbose {
-                ui::ok(&format!(
+                clikit::ok!(
                     "cldl list at\x1b[32m {shortened} \x1b[0mis already in saved locations"
-                ));
+                );
             }
         } else {
-            ui::info(&format!(
+            clikit::info!(
                 "cldl list at\x1b[31m {shortened} \x1b[0mwas not in saved locations, adding..."
-            ));
+            );
             db::master_add(master, &path)?;
         }
     }
 
-    ui::ok("Checks done.");
+    clikit::ok!("Checks done.");
     Ok(())
 }
 
@@ -107,9 +107,7 @@ fn check_loc_list(master: &Connection, confirm_removal: bool) -> Result<()> {
 
     for location in locations {
         if !Path::new(&location).exists() {
-            ui::info(&format!(
-                "This todo does not exist: \n\x1b[35m  {location}\x1b[0m"
-            ));
+            clikit::info!("This todo does not exist: \n\x1b[35m  {location}\x1b[0m");
             if confirm_removal {
                 if ui::ask_yes_no("Do you want to remove it from the list?") {
                     remove_from_master_db(master, &location)?;
@@ -120,15 +118,13 @@ fn check_loc_list(master: &Connection, confirm_removal: bool) -> Result<()> {
         }
     }
 
-    ui::ok("Checking successful");
+    clikit::ok!("Checking successful");
     Ok(())
 }
 
 pub fn remove_from_master_db(master: &Connection, location: &str) -> Result<()> {
     db::master_remove(master, location)?;
-    ui::ok(&format!(
-        "Removed \x1b[35m{location}\x1b[0m from location list"
-    ));
+    clikit::ok!("Removed \x1b[35m{location}\x1b[0m from location list");
     Ok(())
 }
 

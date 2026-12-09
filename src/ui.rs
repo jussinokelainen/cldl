@@ -59,21 +59,9 @@ pub fn hex_to_rgb_string(hex: &str) -> Result<String, String> {
     Ok(format!("\x1b[38;2;{red};{green};{blue}m"))
 }
 
-pub fn ok(message: &str) {
-    println!("[\x1b[32m OK \x1b[0m] {message}");
-}
-
-pub fn info(message: &str) {
-    println!("[\x1b[35m INFO \x1b[0m] {message}");
-}
-
-pub fn error(message: &str) {
-    println!("[\x1b[31m ERROR \x1b[0m] {message}");
-}
-
 /// Fatal errors get printed and terminate the process with status 1.
 pub fn die(message: &str) -> ! {
-    error(message);
+    clikit::error!("{message}");
     std::process::exit(1);
 }
 
@@ -85,7 +73,7 @@ pub fn ask_yes_no(question: &str) -> bool {
         let answer = match util::read_line() {
             Ok(answer) => answer,
             Err(_) => {
-                error("Error reading input");
+                clikit::error!("Error reading input");
                 continue;
             }
         };
