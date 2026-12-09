@@ -161,7 +161,7 @@ pub const HELP_RENAME: &str = r#"Help for cldl rename:
 pub const USAGE_RM: &str =
     "Usage: cldl rm [-h | --help] [-a | --all] <title>\n    Use 'cldl rm --help' to see more\n";
 
-pub const HELP_RM: &str = r#"Help for cldl rm / done:
+pub const HELP_RM: &str = r#"Help for cldl rm:
     Available arguments:
         --help, -h  | Show help for cldl rm
         --all, -a   | Fully remove cldl list from current directory
@@ -169,9 +169,19 @@ pub const HELP_RM: &str = r#"Help for cldl rm / done:
                     | --all, clears all tags in current list
         --file, -f  | Clear the file set for an entry
 
-    Rm and done are the same command with a different name.
     Use 'cldl rm <title>' where <title> is the title
     for the list entry to be deleted."#;
+
+pub const USAGE_DONE: &str = "Usage: cldl done [-h | --help] [-c | --clear] <title>\n    Use 'cldl done --help' to see more\n";
+
+pub const HELP_DONE: &str = r#"Help for cldl done:
+    Available arguments:
+        --help, -h  | Show help for cldl rm
+        --clear, -c | Clears all done todos from the json file.
+
+    Use 'cldl done <title>' where <title> is the title
+    for the list entry to be set as done. When using the --clear
+    flag no title is required, and giving one does nothing."#;
 
 pub const USAGE_SET: &str = "Usage: cldl set [-h | --help] [-p | --priority] <title>\n    Use 'cldl set --help' to see more\n";
 

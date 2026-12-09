@@ -2,6 +2,7 @@ pub mod add;
 pub mod check;
 pub mod configs;
 pub mod delete_lists;
+pub mod done;
 pub mod edit;
 pub mod fix;
 pub mod init;

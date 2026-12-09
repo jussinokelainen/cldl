@@ -121,6 +121,7 @@ pub fn add_todo(
             tag: data.tag.clone(),
             file: data.file_path.clone(),
             line: data.file_line,
+            done: Some(false),
         },
     )?;
 

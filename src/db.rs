@@ -32,6 +32,7 @@ pub fn convert_db_to_json(master: &Connection, cwd: &Path) -> Result<()> {
             tag: row.get(4)?,
             file: row.get(5)?,
             line: row.get(6)?,
+            done: Some(false),
         })
     })?;
     for row in rows {

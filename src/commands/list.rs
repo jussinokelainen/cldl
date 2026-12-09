@@ -53,7 +53,7 @@ pub fn list_todo(
     }
 
     let db_path = json::local_json_path(cwd);
-    let todos = json::get_todo_slice(&db_path, filter, tag)?;
+    let todos = json::get_todo_slice(&db_path, filter, tag, false)?;
     if todos.is_empty() {
         match filter {
             ListTag::Only => ui::info(&format!("No entries with tag {tag}")),

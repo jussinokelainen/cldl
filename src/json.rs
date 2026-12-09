@@ -13,6 +13,7 @@ pub struct TodoStruct {
     pub tag: String,
     pub file: String,
     pub line: i64,
+    pub done: Option<bool>,
 }
 
 impl PartialOrd for TodoStruct {
@@ -87,7 +88,12 @@ pub fn insert_entry(path: &Path, entry: &TodoStruct) -> Result<()> {
     write_json(path, &todos)
 }
 
-pub fn get_todo_slice(path: &Path, filter: ListTag, tag: &str) -> Result<Vec<TodoStruct>> {
+pub fn get_todo_slice(
+    path: &Path,
+    filter: ListTag,
+    tag: &str,
+    show_done: bool,
+) -> Result<Vec<TodoStruct>> {
     let mut todos = match filter {
         ListTag::All => read_json(path)?,
         ListTag::Only => {
@@ -101,6 +107,10 @@ pub fn get_todo_slice(path: &Path, filter: ListTag, tag: &str) -> Result<Vec<Tod
             tmp
         }
     };
+
+    if !show_done {
+        todos.retain(|t| t.done != Some(true));
+    }
 
     todos.sort_by(|a, b| b.partial_cmp(a).unwrap());
     Ok(todos)
@@ -127,6 +137,19 @@ pub fn update_content(path: &Path, content: &str, title: &str) -> Result<usize> 
     todos.iter_mut().for_each(|t| {
         if t.title.to_uppercase() == title.to_uppercase() {
             t.content = content.to_owned();
+            edited_count += 1;
+        }
+    });
+    write_json(path, &todos)?;
+    Ok(edited_count)
+}
+
+pub fn set_done(path: &Path, title: &str) -> Result<usize> {
+    let mut todos = read_json(path)?;
+    let mut edited_count = 0;
+    todos.iter_mut().for_each(|t| {
+        if t.title.to_uppercase() == title.to_uppercase() {
+            t.done = Some(true);
             edited_count += 1;
         }
     });
@@ -210,6 +233,14 @@ pub fn clear_tags(path: &Path) -> Result<usize> {
     Ok(edited_count)
 }
 
+pub fn clear_done(path: &Path) -> Result<usize> {
+    let mut todos = read_json(path)?;
+    let start_count = todos.len();
+    todos.retain(|t| t.done != Some(true));
+    write_json(path, &todos)?;
+    Ok(start_count - todos.len())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -223,6 +254,7 @@ mod tests {
             tag: tag.to_string(),
             file: "NO_FILE".to_string(),
             line: 1,
+            done: None,
         }
     }
 
@@ -246,7 +278,7 @@ mod tests {
         );
         assert_eq!(entry_count(&path).unwrap(), 2);
 
-        let todos = get_todo_slice(&path, ListTag::All, "").unwrap();
+        let todos = get_todo_slice(&path, ListTag::All, "", false).unwrap();
         assert_eq!(todos[0].title, "second");
         assert_eq!(todos[1].title, "first");
     }
@@ -257,11 +289,11 @@ mod tests {
         insert_entry(&path, &entry("first", 1, "NONE")).unwrap();
         insert_entry(&path, &entry("second", 2, "work")).unwrap();
 
-        let only = get_todo_slice(&path, ListTag::Only, "work").unwrap();
+        let only = get_todo_slice(&path, ListTag::Only, "work", false).unwrap();
         assert_eq!(only.len(), 1);
         assert_eq!(only[0].title, "second");
 
-        let except = get_todo_slice(&path, ListTag::Except, "work").unwrap();
+        let except = get_todo_slice(&path, ListTag::Except, "work", false).unwrap();
         assert_eq!(except.len(), 1);
         assert_eq!(except[0].title, "first");
     }
@@ -278,7 +310,7 @@ mod tests {
         update_priority(&path, 9, "rEnAmEd").unwrap();
         update_tag(&path, "work", "RENAMED").unwrap();
 
-        let todos = get_todo_slice(&path, ListTag::All, "").unwrap();
+        let todos = get_todo_slice(&path, ListTag::All, "", false).unwrap();
         assert_eq!(todos[0].title, "renamed");
         assert_eq!(todos[0].content, "new content");
         assert_eq!(todos[0].file, "src/main.rs");
@@ -298,7 +330,7 @@ mod tests {
         assert_eq!(entry_count(&path).unwrap(), 1);
 
         clear_tags(&path).unwrap();
-        let todos = get_todo_slice(&path, ListTag::All, "").unwrap();
+        let todos = get_todo_slice(&path, ListTag::All, "", false).unwrap();
         assert_eq!(todos[0].tag, "NONE");
     }
 

@@ -55,7 +55,8 @@ fn handle_parsing(
         "init" => return handle_init(cwd, master, &args[1..]),
         "list" | "ls" => return handle_list(home, cwd, master, &conf, &args[1..]),
         "add" => return handle_add(cwd, master, &conf, &args[1..]),
-        "rm" | "remove" | "done" => return handle_remove(cwd, master, &conf, &args[1..]),
+        "rm" | "remove" => return handle_remove(cwd, master, &conf, &args[1..]),
+        "done" => return handle_done(cwd, &args[1..]),
         "edit" => return handle_edit(cwd, &conf, &args[1..]),
         "set" => return handle_set(cwd, &args[1..]),
         "rename" => return handle_rename(cwd, &conf, &args[1..]),
@@ -340,6 +341,33 @@ fn handle_remove(cwd: &Path, master: &Connection, conf: &Config, args: &[String]
 
     let title = joined_normal(&parsed);
     commands::rm::rm_todo(master, cwd, &title, remove_all, remove_tag, &conf.rm)
+}
+
+fn handle_done(cwd: &Path, args: &[String]) -> Result<()> {
+    if !json::todo_exists(cwd) {
+        ui::error("No todo exists in current directory!");
+        return Ok(());
+    }
+
+    let flagset = add_flags(base_flags(), &["c", "clear"]);
+    let parsed = parse_or_exit(flagset, args, help::USAGE_RM);
+
+    for flag in flags_of(&parsed) {
+        match flag.as_str() {
+            "c" | "clear" => {
+                commands::done::clear_done_todos(cwd)?;
+                return Ok(());
+            }
+            "h" | "help" => {
+                help::print_help(help::HELP_RM);
+                return Ok(());
+            }
+            _ => {}
+        }
+    }
+
+    let title = joined_normal(&parsed);
+    commands::done::set_as_done(cwd, &title)
 }
 
 fn handle_edit(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
