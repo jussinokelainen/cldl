@@ -4,7 +4,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::{db, ui};
+use crate::{db, json, ui};
 
 pub fn check_todos(
     master: &Connection,
@@ -90,12 +90,12 @@ fn collect_databases(path: &Path, found: &mut Vec<String>) -> io::Result<()> {
             if file_type.is_dir() {
                 collect_databases(&entry_path, found)?;
             } else if entry_path.file_name().and_then(|name| name.to_str())
-                == Some(db::TODO_JSON_FILE)
+                == Some(json::TODO_JSON_FILE)
             {
                 found.push(entry_path.to_string_lossy().into_owned());
             }
         }
-    } else if path.file_name().and_then(|name| name.to_str()) == Some(db::TODO_JSON_FILE) {
+    } else if path.file_name().and_then(|name| name.to_str()) == Some(json::TODO_JSON_FILE) {
         found.push(path.to_string_lossy().into_owned());
     }
 

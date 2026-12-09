@@ -5,9 +5,9 @@ use std::process;
 
 use crate::commands;
 use crate::config::Config;
-use crate::db::{self, ListTag};
 use crate::flagger::{self, Arguments, Flagset};
-use crate::{help, ui, util};
+use crate::json::{self, ListTag};
+use crate::{db, help, ui, util};
 
 pub fn run() -> Result<()> {
     let Some(home) = util::home_dir() else {
@@ -309,7 +309,7 @@ fn handle_list(
 }
 
 fn handle_remove(cwd: &Path, master: &Connection, conf: &Config, args: &[String]) -> Result<()> {
-    if !db::todo_exists(cwd) {
+    if !json::todo_exists(cwd) {
         ui::error("No todo exists in current directory!");
         return Ok(());
     }
@@ -343,7 +343,7 @@ fn handle_remove(cwd: &Path, master: &Connection, conf: &Config, args: &[String]
 }
 
 fn handle_edit(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
-    if !db::todo_exists(cwd) {
+    if !json::todo_exists(cwd) {
         ui::error("No todo exists in current directory!");
         return Ok(());
     }
@@ -372,7 +372,7 @@ fn handle_edit(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
 }
 
 fn handle_set(cwd: &Path, args: &[String]) -> Result<()> {
-    if !db::todo_exists(cwd) {
+    if !json::todo_exists(cwd) {
         ui::error("No todo exists in current directory!");
         return Ok(());
     }
@@ -397,7 +397,7 @@ fn handle_set(cwd: &Path, args: &[String]) -> Result<()> {
     for (flag, value) in value_flags_of(&parsed) {
         match flag.as_str() {
             "f" | "file" => {
-                if db::file_exists(Path::new(value)) || value == "NO_FILE" {
+                if Path::new(value).exists() || value == "NO_FILE" {
                     commands::set::set_filepath_to_entry(cwd, &title, value)?;
                 } else {
                     ui::error("Specified file not found");
@@ -431,7 +431,7 @@ fn handle_set(cwd: &Path, args: &[String]) -> Result<()> {
 }
 
 fn handle_rename(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
-    if !db::todo_exists(cwd) {
+    if !json::todo_exists(cwd) {
         ui::error("No todo exists in current directory!");
         return Ok(());
     }
@@ -508,7 +508,7 @@ fn handle_relocate(
         return Ok(());
     }
 
-    if !db::todo_exists(cwd) {
+    if !json::todo_exists(cwd) {
         ui::error("No todo exists in current directory!");
         return Ok(());
     }

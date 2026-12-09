@@ -3,7 +3,7 @@ use std::io::Write;
 use std::path::Path;
 
 use crate::config::ColorConf;
-use crate::{db, help, ui, util};
+use crate::{help, json, ui, util};
 
 /// Rename a todo entry with the given title.
 pub fn rename_todo(cwd: &Path, old_title: &str, colors: &ColorConf) -> Result<()> {
@@ -14,8 +14,8 @@ pub fn rename_todo(cwd: &Path, old_title: &str, colors: &ColorConf) -> Result<()
         return Ok(());
     }
 
-    let db_path = db::local_json_path(cwd);
-    if db::entry_content(&db_path, old_title)?.is_none() {
+    let db_path = json::local_json_path(cwd);
+    if json::entry_content(&db_path, old_title)?.is_none() {
         ui::error(&format!("No todo list entry with title: {old_title}"));
         return Ok(());
     }
@@ -37,7 +37,7 @@ pub fn rename_todo(cwd: &Path, old_title: &str, colors: &ColorConf) -> Result<()
     };
     let new_title = new_title.trim();
 
-    db::update_title(&db_path, new_title, old_title)?;
+    json::update_title(&db_path, new_title, old_title)?;
     ui::ok(&format!(
         "Successfully changed title {old_title} to {new_title}"
     ));

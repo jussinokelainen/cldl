@@ -4,7 +4,8 @@ use rusqlite::Connection;
 use std::io::Write;
 use std::path::Path;
 
-use crate::db::{TODO_DB_FILE, TodoStruct};
+use crate::db::TODO_DB_FILE;
+use crate::json::{self, TodoStruct};
 use crate::{commands::init, config::AddConf, config::ColorConf, db, ui, util};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,7 +40,7 @@ pub fn add_todo(
 ) -> Result<()> {
     let palette = ui::Palette::from_conf(colors).map_err(|message| eyre!("{message}"))?;
 
-    if !db::todo_exists(cwd) {
+    if !json::todo_exists(cwd) {
         if db::old_db_exists(cwd) {
             db::convert_db_to_json(master, cwd)?;
             ui::info(&format!(
@@ -69,8 +70,8 @@ pub fn add_todo(
         return Ok(());
     }
 
-    let db_path = db::local_json_path(cwd);
-    if db::entry_exists(&db_path, title)? {
+    let db_path = json::local_json_path(cwd);
+    if json::entry_exists(&db_path, title)? {
         ui::error("Failed to add new todo. Please select a unique title.");
         return Ok(());
     }
@@ -110,7 +111,7 @@ pub fn add_todo(
         data.tag = ask_tag(&palette);
     }
 
-    db::insert_entry(
+    json::insert_entry(
         &db_path,
         &TodoStruct {
             title: title.to_string(),

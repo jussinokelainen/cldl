@@ -3,7 +3,8 @@ use rusqlite::Connection;
 use std::path::Path;
 
 use crate::config::Config;
-use crate::db::{self, ListTag, TODO_DB_FILE, TodoStruct};
+use crate::db::{self, TODO_DB_FILE};
+use crate::json::{self, ListTag, TodoStruct};
 use crate::ui::{self, AppTimeZone, Palette, terminal_width};
 use crate::util;
 
@@ -35,7 +36,7 @@ pub fn list_todo(
         return Ok(());
     }
 
-    if !db::todo_exists(cwd) {
+    if !json::todo_exists(cwd) {
         // Check if there is an old sqlite todo list if no
         // json one is found
         if db::old_db_exists(cwd) {
@@ -51,8 +52,8 @@ pub fn list_todo(
         }
     }
 
-    let db_path = db::local_json_path(cwd);
-    let todos = db::get_todo_slice(&db_path, filter, tag)?;
+    let db_path = json::local_json_path(cwd);
+    let todos = json::get_todo_slice(&db_path, filter, tag)?;
     if todos.is_empty() {
         match filter {
             ListTag::Only => ui::info(&format!("No entries with tag {tag}")),

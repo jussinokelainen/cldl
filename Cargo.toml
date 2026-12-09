@@ -2,7 +2,7 @@
 name = "cldl"
 version = "0.2.2"
 edition = "2024"
-license = "GPL-3.0-only"
+license = "AGPL-3.0-only"
 description = "Directory specific command line todo lists"
 
 [dependencies]

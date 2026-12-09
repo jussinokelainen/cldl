@@ -3,7 +3,7 @@ use std::io::Write;
 use std::path::Path;
 
 use crate::config::{ColorConf, EditConf};
-use crate::{db, help, ui, util};
+use crate::{help, json, ui, util};
 
 pub fn edit_todo(cwd: &Path, title: &str, conf: &EditConf, colors: &ColorConf) -> Result<()> {
     let palette = ui::Palette::from_conf(colors).map_err(|message| eyre!("{message}"))?;
@@ -13,8 +13,8 @@ pub fn edit_todo(cwd: &Path, title: &str, conf: &EditConf, colors: &ColorConf) -
         return Ok(());
     }
 
-    let db_path = db::local_json_path(cwd);
-    let content = match db::entry_content(&db_path, title)? {
+    let db_path = json::local_json_path(cwd);
+    let content = match json::entry_content(&db_path, title)? {
         Some(content) => content,
         None => {
             ui::error(&format!("No todo list entry found with title {title}"));
@@ -57,7 +57,7 @@ pub fn edit_todo(cwd: &Path, title: &str, conf: &EditConf, colors: &ColorConf) -
         new_content.to_string()
     };
 
-    db::update_content(&db_path, &new_content, title)?;
+    json::update_content(&db_path, &new_content, title)?;
     ui::ok(&format!("Successfully changed content for {title}"));
     Ok(())
 }

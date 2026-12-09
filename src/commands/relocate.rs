@@ -2,7 +2,7 @@ use color_eyre::Result;
 use rusqlite::Connection;
 use std::path::Path;
 
-use crate::{commands::check, db, ui};
+use crate::{commands::check, db, json, ui};
 
 pub fn relocate_todo(
     master: &Connection,
@@ -10,7 +10,7 @@ pub fn relocate_todo(
     cwd: &Path,
     ask_rm_on_check: bool,
 ) -> Result<()> {
-    let path = db::local_json_path(cwd);
+    let path = json::local_json_path(cwd);
     let path_string = path.to_string_lossy();
 
     if db::master_location_count(master, &path_string)? < 1 {
