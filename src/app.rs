@@ -45,7 +45,15 @@ fn handle_parsing(
 
     match args[0].as_str() {
         "list-commands" => {
-            help::list_commands();
+            commands::list_commands::list_commands();
+            return Ok(());
+        }
+        "list-titles" => {
+            if !json::todo_exists(cwd) {
+                clikit::error!("No todo exists in current directory!");
+                return Ok(());
+            }
+            commands::list_commands::list_titles(cwd)?;
             return Ok(());
         }
         "generate-configs" => {

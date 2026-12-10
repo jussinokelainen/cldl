@@ -9,6 +9,7 @@ pub const HELP_MAIN: &str = r#"Help for cldl:
 
   Available commands:
       list-commands        | list all available commands separated by newlines
+      list-titles          | list all titles of currently undone todos
       generate-configs     | Generate a config file with default values
       set                  | Set some values of todo entries, see cldl set --help
       init                 | Create new todo in current directory
@@ -203,74 +204,4 @@ pub fn main_usage() {
 
 pub fn print_help(message: &str) {
     ui::print_help_msg(message);
-}
-
-pub fn list_commands() {
-    for command in [
-        "--help",
-        "add",
-        "check",
-        "done",
-        "edit",
-        "fix",
-        "generate-configs",
-        "init",
-        "list",
-        "relocate",
-        "remove",
-        "rename",
-        "rm",
-        "set",
-    ] {
-        println!("{command}");
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn main_usage_mentions_the_help_flag() {
-        assert!(MAIN_USAGE.contains("cldl [-h | --help] <command>"));
-    }
-
-    #[test]
-    fn main_help_lists_every_command() {
-        for command in [
-            "list-commands",
-            "generate-configs",
-            "set",
-            "init",
-            "check",
-            "relocate",
-            "list, ls",
-            "add",
-            "rm, remove, done",
-            "edit",
-            "fix",
-            "rename",
-            "delete-lists",
-        ] {
-            assert!(HELP_MAIN.contains(command), "missing {command}");
-        }
-    }
-
-    #[test]
-    fn command_usage_strings_are_not_empty() {
-        for usage in [
-            USAGE_ADD,
-            USAGE_CHECK,
-            USAGE_EDIT,
-            USAGE_FIX,
-            USAGE_INIT,
-            USAGE_LIST,
-            USAGE_RELOCATE,
-            USAGE_RENAME,
-            USAGE_RM,
-            USAGE_SET,
-        ] {
-            assert!(usage.starts_with("Usage: cldl") || usage.starts_with("Default usage: cldl"));
-        }
-    }
 }

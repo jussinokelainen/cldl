@@ -7,6 +7,7 @@ pub mod edit;
 pub mod fix;
 pub mod init;
 pub mod list;
+pub mod list_commands;
 pub mod relocate;
 pub mod rename;
 pub mod rm;

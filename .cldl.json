@@ -17,7 +17,7 @@
     "tag": "NONE",
     "file": "NO_FILE",
     "line": 1,
-    "done": null
+    "done": true
   },
   {
     "title": "done tags",
@@ -27,6 +27,6 @@
     "tag": "NONE",
     "file": "NO_FILE",
     "line": 1,
-    "done": null
+    "done": false
   }
 ]
