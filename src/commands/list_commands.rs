@@ -29,6 +29,6 @@ pub fn list_commands() {
 pub fn list_titles(cwd: &Path) -> Result<()> {
     let path = json::local_json_path(cwd);
     let todos = json::get_todo_slice(&path, json::ListTag::All, "", false)?;
-    todos.iter().for_each(|t| println!("{}", t.title));
+    todos.iter().for_each(|t| println!("'{}'", t.title));
     Ok(())
 }
