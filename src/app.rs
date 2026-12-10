@@ -50,7 +50,6 @@ fn handle_parsing(
         }
         "list-titles" => {
             if !json::todo_exists(cwd) {
-                clikit::error!("No todo exists in current directory!");
                 return Ok(());
             }
             commands::list_commands::list_titles(cwd)?;
