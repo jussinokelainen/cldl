@@ -20,6 +20,7 @@ _cldl() {
         if ((COMP_CWORD == 2)) &&
             [[ "${COMP_WORDS[1]}" == "done" ||
                 "${COMP_WORDS[1]}" == "edit" ||
+                "${COMP_WORDS[1]}" == "set" ||
                 "${COMP_WORDS[1]}" == "rename" ||
                 "${COMP_WORDS[1]}" == "rm" ||
                 "${COMP_WORDS[1]}" == "remove" ]]; then

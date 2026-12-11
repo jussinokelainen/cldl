@@ -159,6 +159,19 @@ pub fn set_done_to(path: &Path, title: &str, value: bool) -> Result<usize> {
     Ok(edited_count)
 }
 
+pub fn set_tag_done(path: &Path, tag: &str) -> Result<usize> {
+    let mut todos = read_json(path)?;
+    let mut edited_count = 0;
+    todos.iter_mut().for_each(|t| {
+        if t.tag.to_uppercase() == tag.to_uppercase() {
+            t.done = Some(true);
+            edited_count += 1;
+        }
+    });
+    write_json(path, &todos)?;
+    Ok(edited_count)
+}
+
 pub fn update_title(path: &Path, new_title: &str, old_title: &str) -> Result<usize> {
     let mut todos = read_json(path)?;
     let mut edited_count = 0;

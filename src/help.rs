@@ -174,13 +174,15 @@ pub const HELP_RM: &str = r#"Help for cldl rm:
     Use 'cldl rm <title>' where <title> is the title
     for the list entry to be deleted."#;
 
-pub const USAGE_DONE: &str = "Usage: cldl done [-h | --help] [-c | --clear] <title>\n    Use 'cldl done --help' to see more\n";
+pub const USAGE_DONE: &str = "Usage: cldl done [-h | --help] [-c | --clear] [-u | --undo] [-t <tag> | --tag <tag>] <title>\n    Use 'cldl done --help' to see more\n";
 
 pub const HELP_DONE: &str = r#"Help for cldl done:
     Available arguments:
-        --help, -h   | Show help for cldl rm
-        --clear, -c  | Clears all done todos from the json file.
-        --undone, -u | Sets the todo entry as undone
+        --help, -h  | Show help for cldl rm
+        --clear, -c | Clears all done todos from the json file.
+        --undo, -u  | Sets the todo entry as undone
+        --tag, -t   | Takes a tag as an argument, and sets all todos with
+                    | that tag as done.
 
     Use 'cldl done <title>' where <title> is the title
     for the list entry to be set as done. When using the --clear

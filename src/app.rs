@@ -365,8 +365,11 @@ fn handle_done(cwd: &Path, args: &[String]) -> Result<()> {
         return Ok(());
     }
 
-    let flagset = add_flags(base_flags(), &["c", "clear", "u", "undone"]);
-    let parsed = parse_or_exit(flagset, args, help::USAGE_RM);
+    let flagset = add_value_flags(
+        add_flags(base_flags(), &["c", "clear", "u", "undo"]),
+        &["t", "tag"],
+    );
+    let parsed = parse_or_exit(flagset, args, help::USAGE_DONE);
     // Goal 'done' value of the entry, declared as mut here since
     // --undone might set it to false.
     let mut wanted_value = true;
@@ -379,7 +382,17 @@ fn handle_done(cwd: &Path, args: &[String]) -> Result<()> {
                 return Ok(());
             }
             "h" | "help" => {
-                help::print_help(help::HELP_RM);
+                help::print_help(help::HELP_DONE);
+                return Ok(());
+            }
+            _ => {}
+        }
+    }
+
+    for (flag, value) in value_flags_of(&parsed) {
+        match flag.as_str() {
+            "t" | "tag" => {
+                commands::done::set_tag_as_done(cwd, value)?;
                 return Ok(());
             }
             _ => {}

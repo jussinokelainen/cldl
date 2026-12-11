@@ -24,6 +24,22 @@ pub fn set_done_value(cwd: &Path, title: &str, value: bool) -> Result<()> {
     Ok(())
 }
 
+pub fn set_tag_as_done(cwd: &Path, tag: &str) -> Result<()> {
+    if !json::todo_exists(cwd) {
+        clikit::error!("No todo exists in current directory!");
+        return Ok(());
+    }
+
+    let path = json::local_json_path(cwd);
+    let done_count = json::set_tag_done(&path, tag)?;
+    if done_count == 0 {
+        clikit::error!("No entries found with tag {tag}")
+    } else {
+        clikit::ok!("Set all todos with tag {tag} as done.");
+    }
+    Ok(())
+}
+
 pub fn clear_done_todos(cwd: &Path) -> Result<()> {
     let path = json::local_json_path(cwd);
     let cleared_count = json::clear_done(&path)?;
