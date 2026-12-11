@@ -1,6 +1,6 @@
 [package]
 name = "cldl"
-version = "0.3.2"
+version = "0.3.3"
 edition = "2024"
 license = "AGPL-3.0-only"
 description = "Directory specific command line todo lists"
@@ -8,7 +8,7 @@ description = "Directory specific command line todo lists"
 [dependencies]
 clikit = {
     git = "https://github.com/jussinokelainen/clikit",
-    tag = "0.1.0",
+    tag = "0.1.1",
 }
 chrono = "0.4"
 chrono-tz = "0.10"

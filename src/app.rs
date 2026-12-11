@@ -96,36 +96,13 @@ fn handle_parsing(
     Ok(())
 }
 
+/// Returns a Flagset with -h and --help as normal flags
 fn base_flags() -> Flagset {
     Flagset {
         flags: Some(vec!["h", "help"]),
         value_flags: None,
         opt_flags: None,
     }
-}
-
-fn add_flags(mut flagset: Flagset, flags: &[&'static str]) -> Flagset {
-    flagset
-        .flags
-        .get_or_insert_with(Vec::new)
-        .extend_from_slice(flags);
-    flagset
-}
-
-fn add_value_flags(mut flagset: Flagset, flags: &[&'static str]) -> Flagset {
-    flagset
-        .value_flags
-        .get_or_insert_with(Vec::new)
-        .extend_from_slice(flags);
-    flagset
-}
-
-fn add_optional_flags(mut flagset: Flagset, flags: &[&'static str]) -> Flagset {
-    flagset
-        .opt_flags
-        .get_or_insert_with(Vec::new)
-        .extend_from_slice(flags);
-    flagset
 }
 
 fn parse_flags(
@@ -180,11 +157,11 @@ fn handle_init(cwd: &Path, master: &Connection, args: &[String]) -> Result<()> {
 }
 
 fn handle_add(cwd: &Path, master: &Connection, conf: &Config, args: &[String]) -> Result<()> {
-    let flagset = add_value_flags(
-        add_flags(base_flags(), &["e", "empty"]),
-        &["f", "file", "l", "line", "p", "priority", "t", "tag"],
-    );
-    let flagset = add_optional_flags(flagset, &["auto-init"]);
+    let mut flagset = base_flags();
+    flagset.add_flags(&["e", "empty"]);
+    flagset.add_value_flags(&["f", "file", "l", "line", "p", "priority", "t", "tag"]);
+    flagset.add_opt_flags(&["auto-init"]);
+
     let parsed = parse_or_exit(flagset, args, help::USAGE_ADD);
 
     let mut add_conf = conf.add.clone();
@@ -267,13 +244,10 @@ fn handle_list(
     conf: &Config,
     args: &[String],
 ) -> Result<()> {
-    let flagset = add_value_flags(
-        add_flags(
-            base_flags(),
-            &["a", "all", "p", "pager", "j", "json", "d", "done"],
-        ),
-        &["t", "tag", "e", "except"],
-    );
+    let mut flagset = base_flags();
+    flagset.add_flags(&["a", "all", "p", "pager", "j", "json", "d", "done"]);
+    flagset.add_value_flags(&["t", "tag", "e", "except"]);
+
     let parsed = parse_or_exit(flagset, args, help::USAGE_LIST);
 
     let mut list_all = false;
@@ -331,7 +305,8 @@ fn handle_remove(cwd: &Path, master: &Connection, conf: &Config, args: &[String]
         return Ok(());
     }
 
-    let flagset = add_flags(base_flags(), &["a", "all", "t", "tag", "f", "file"]);
+    let mut flagset = base_flags();
+    flagset.add_flags(&["a", "all", "t", "tag", "f", "file"]);
     let parsed = parse_or_exit(flagset, args, help::USAGE_RM);
 
     let mut remove_all = false;
@@ -365,10 +340,9 @@ fn handle_done(cwd: &Path, args: &[String]) -> Result<()> {
         return Ok(());
     }
 
-    let flagset = add_value_flags(
-        add_flags(base_flags(), &["c", "clear", "u", "undo"]),
-        &["t", "tag"],
-    );
+    let mut flagset = base_flags();
+    flagset.add_flags(&["c", "clear", "u", "undo"]);
+    flagset.add_value_flags(&["t", "tag"]);
     let parsed = parse_or_exit(flagset, args, help::USAGE_DONE);
     // Goal 'done' value of the entry, declared as mut here since
     // --undone might set it to false.
@@ -409,7 +383,8 @@ fn handle_edit(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
         return Ok(());
     }
 
-    let flagset = add_flags(base_flags(), &["k", "keep"]);
+    let mut flagset = base_flags();
+    flagset.add_flags(&["k", "keep"]);
     let parsed = parse_or_exit(flagset, args, help::USAGE_EDIT);
 
     let mut edit_conf = conf.edit.clone();
@@ -438,10 +413,8 @@ fn handle_set(cwd: &Path, args: &[String]) -> Result<()> {
         return Ok(());
     }
 
-    let flagset = add_value_flags(
-        base_flags(),
-        &["f", "file", "l", "line", "p", "priority", "t", "tag"],
-    );
+    let mut flagset = base_flags();
+    flagset.add_value_flags(&["f", "file", "l", "line", "p", "priority", "t", "tag"]);
     let parsed = parse_or_exit(flagset, args, help::USAGE_SET);
 
     if flags_of(&parsed).is_empty() && value_flags_of(&parsed).is_empty() {
@@ -523,10 +496,8 @@ fn handle_fix(cwd: &Path, args: &[String], default_priority: i64) -> Result<()> 
 }
 
 fn handle_check(home: &Path, master: &Connection, conf: &Config, args: &[String]) -> Result<()> {
-    let flagset = add_flags(
-        base_flags(),
-        &["no-confirm", "directories", "d", "verbose", "v"],
-    );
+    let mut flagset = base_flags();
+    flagset.add_flags(&["no-confirm", "directories", "d", "verbose", "v"]);
     let parsed = parse_or_exit(flagset, args, help::USAGE_CHECK);
 
     let mut general = conf.general.clone();
@@ -580,17 +551,6 @@ fn handle_relocate(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn flag_helpers_build_a_validating_flagset() {
-        let flagset = add_optional_flags(
-            add_value_flags(add_flags(base_flags(), &["a"]), &["b"]),
-            &["c"],
-        );
-        assert_eq!(flagset.flags.as_deref(), Some(&["h", "help", "a"][..]));
-        assert_eq!(flagset.value_flags.as_deref(), Some(&["b"][..]));
-        assert_eq!(flagset.opt_flags.as_deref(), Some(&["c"][..]));
-    }
 
     #[test]
     fn normal_strings_join_with_single_spaces() {

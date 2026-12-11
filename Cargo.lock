@@ -100,7 +100,7 @@ dependencies = [
 
 [[package]]
 name = "cldl"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -117,8 +117,8 @@ dependencies = [
 
 [[package]]
 name = "clikit"
-version = "0.1.0"
-source = "git+https://github.com/jussinokelainen/clikit?tag=0.1.0#4d73f3b7d6628f702b99f1a0f59111bf1f2285a7"
+version = "0.1.1"
+source = "git+https://github.com/jussinokelainen/clikit?tag=0.1.1#780969cabb4193e76fdcec51a7c461bce0dc549e"
 dependencies = [
  "thiserror",
 ]
