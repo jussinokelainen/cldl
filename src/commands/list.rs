@@ -188,12 +188,8 @@ pub fn format_list_items(
             ));
         }
 
-        if row.file.is_some() && row.file != Some("NO_FILE".to_string()) {
-            let location = format!(
-                "{}:{}",
-                row.file.clone().unwrap_or_default(),
-                row.line.unwrap_or_default()
-            );
+        if let Some(file) = &row.file {
+            let location = format!("{}:{}", file, row.line.unwrap_or_default());
             let title_size = location.chars().count() as i64;
             output.push_str(&format_line(
                 &location,
@@ -209,9 +205,9 @@ pub fn format_list_items(
             ));
         }
 
-        if row.tag.is_some() && row.tag != Some("NONE".to_string()) {
+        if let Some(tag) = &row.tag {
             output.push_str(&format_line(
-                &format!("Tag: {}", row.tag.clone().unwrap_or_default()),
+                &format!("Tag: {tag}"),
                 &palette.tag,
                 &palette.border,
                 apply_padding,

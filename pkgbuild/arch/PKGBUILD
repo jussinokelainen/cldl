@@ -1,6 +1,6 @@
 # Maintainer: Jussi Nokelainen <jussinoke@gmail.com>
 pkgname='cldl-git'
-pkgver=r27.e2fc0e7
+pkgver=r28.d5bb3b7
 pkgrel=1
 pkgdesc='Directory based cli todo lists'
 arch=('x86_64')

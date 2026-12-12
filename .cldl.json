@@ -5,8 +5,8 @@
     "time": 1783789394,
     "priority": 4,
     "tag": null,
-    "file": "NO_FILE",
-    "line": 1,
+    "file": null,
+    "line": null,
     "done": null
   },
   {
@@ -15,8 +15,8 @@
     "time": 1795105242,
     "priority": 10,
     "tag": null,
-    "file": "NO_FILE",
-    "line": 1,
+    "file": null,
+    "line": null,
     "done": true
   },
   {
@@ -25,8 +25,8 @@
     "time": 1795477262,
     "priority": 9,
     "tag": null,
-    "file": "NO_FILE",
-    "line": 1,
+    "file": null,
+    "line": null,
     "done": true
   },
   {
