@@ -258,15 +258,21 @@ fn handle_list(
     for flag in flags_of(&parsed) {
         match flag.as_str() {
             "d" | "done" => list_done = true,
-            "a" | "all" => list_all = true,
             "p" | "pager" => pager = false,
             "j" | "json" => json = true,
+            "a" | "all" => list_all = true,
             "h" | "help" => {
                 help::print_help(help::HELP_LIST);
                 return Ok(());
             }
             _ => {}
         }
+    }
+
+    if list_all {
+        // Default pager behavior is the opposite for location lists.
+        commands::list::list_locations(home, master, &conf.colors, !pager)?;
+        return Ok(());
     }
 
     let mut filter_by_tag = ListTag::All;
@@ -287,10 +293,8 @@ fn handle_list(
 
     commands::list::list_todo(
         master,
-        home,
         cwd,
         conf,
-        list_all,
         pager,
         filter_by_tag,
         &tag,

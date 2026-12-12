@@ -2,7 +2,7 @@ use color_eyre::{Result, eyre::eyre};
 use rusqlite::Connection;
 use std::path::Path;
 
-use crate::config::Config;
+use crate::config::{ColorConf, Config};
 use crate::db::{self, TODO_DB_FILE};
 use crate::json::{self, ListTag, TodoStruct};
 use crate::ui::{self, AppTimeZone, Palette, terminal_width};
@@ -13,10 +13,8 @@ const MAX_WIDTH: i64 = 50;
 #[allow(clippy::too_many_arguments)]
 pub fn list_todo(
     master: &Connection,
-    home: &Path,
     cwd: &Path,
     config: &Config,
-    list_locations: bool,
     pager: bool,
     filter: ListTag,
     tag: &str,
@@ -28,14 +26,6 @@ pub fn list_todo(
     let urgent_priority = config.priority.urgent;
     let wip_priority = config.priority.in_progress;
     let palette = Palette::from_conf(&config.colors).map_err(|message| eyre!("{message}"))?;
-
-    if list_locations {
-        // Default pager behavior is the opposite for location lists.
-        if let Some(output) = list_all_todo_locations(home, master, &palette, !pager)? {
-            print_list(&output, !pager);
-        }
-        return Ok(());
-    }
 
     if !json::todo_exists(cwd) {
         // Check if there is an old sqlite todo list if no
@@ -84,6 +74,19 @@ pub fn list_todo(
         true => format_list_json(&todos),
     };
     print_list(&output, pager);
+    Ok(())
+}
+
+pub fn list_locations(
+    home: &Path,
+    master: &Connection,
+    colors: &ColorConf,
+    pager: bool,
+) -> Result<()> {
+    let palette = Palette::from_conf(colors).map_err(|message| eyre!("{message}"))?;
+    if let Some(output) = list_all_todo_locations(home, master, &palette, pager)? {
+        print_list(&output, pager);
+    }
     Ok(())
 }
 
