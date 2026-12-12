@@ -10,9 +10,9 @@ pub struct TodoStruct {
     pub content: String,
     pub time: i64,
     pub priority: i64,
-    pub tag: String,
-    pub file: String,
-    pub line: i64,
+    pub tag: Option<String>,
+    pub file: Option<String>,
+    pub line: Option<i64>,
     pub done: Option<bool>,
 }
 
@@ -98,12 +98,12 @@ pub fn get_todo_slice(
         ListTag::All => read_json(path)?,
         ListTag::Only => {
             let mut tmp = read_json(path)?;
-            tmp.retain(|t| t.tag == tag);
+            tmp.retain(|t| t.tag == Some(tag.to_string()));
             tmp
         }
         ListTag::Except => {
             let mut tmp = read_json(path)?;
-            tmp.retain(|t| t.tag != tag);
+            tmp.retain(|t| t.tag != Some(tag.to_string()));
             tmp
         }
     };
@@ -163,7 +163,7 @@ pub fn set_tag_done(path: &Path, tag: &str) -> Result<usize> {
     let mut todos = read_json(path)?;
     let mut edited_count = 0;
     todos.iter_mut().for_each(|t| {
-        if t.tag.to_uppercase() == tag.to_uppercase() {
+        if t.tag.clone().unwrap_or_default().to_uppercase() == tag.to_uppercase() {
             t.done = Some(true);
             edited_count += 1;
         }
@@ -185,7 +185,7 @@ pub fn update_title(path: &Path, new_title: &str, old_title: &str) -> Result<usi
     Ok(edited_count)
 }
 
-pub fn update_file(path: &Path, file: &str, title: &str) -> Result<usize> {
+pub fn update_file(path: &Path, file: Option<String>, title: &str) -> Result<usize> {
     let mut todos = read_json(path)?;
     let mut edited_count = 0;
     todos.iter_mut().for_each(|t| {
@@ -198,7 +198,7 @@ pub fn update_file(path: &Path, file: &str, title: &str) -> Result<usize> {
     Ok(edited_count)
 }
 
-pub fn update_line(path: &Path, line: i64, title: &str) -> Result<usize> {
+pub fn update_line(path: &Path, line: Option<i64>, title: &str) -> Result<usize> {
     let mut todos = read_json(path)?;
     let mut edited_count = 0;
     todos.iter_mut().for_each(|t| {
@@ -224,7 +224,7 @@ pub fn update_priority(path: &Path, priority: i64, title: &str) -> Result<usize>
     Ok(edited_count)
 }
 
-pub fn update_tag(path: &Path, tag: &str, title: &str) -> Result<usize> {
+pub fn update_tag(path: &Path, tag: Option<String>, title: &str) -> Result<usize> {
     let mut todos = read_json(path)?;
     let mut edited_count = 0;
     todos.iter_mut().for_each(|t| {
@@ -241,7 +241,7 @@ pub fn clear_tags(path: &Path) -> Result<usize> {
     let mut todos = read_json(path)?;
     let mut edited_count = 0;
     todos.iter_mut().for_each(|t| {
-        t.tag = "NONE".to_owned();
+        t.tag = None;
         edited_count += 1;
     });
     write_json(path, &todos)?;
@@ -266,9 +266,9 @@ mod tests {
             content: format!("content for {title}"),
             time: 1,
             priority,
-            tag: tag.to_string(),
-            file: "NO_FILE".to_string(),
-            line: 1,
+            tag: Some(tag.to_string()),
+            file: None,
+            line: Some(1),
             done: None,
         }
     }
@@ -328,10 +328,10 @@ mod tests {
         let todos = get_todo_slice(&path, ListTag::All, "", false).unwrap();
         assert_eq!(todos[0].title, "renamed");
         assert_eq!(todos[0].content, "new content");
-        assert_eq!(todos[0].file, "src/main.rs");
-        assert_eq!(todos[0].line, 42);
+        assert_eq!(todos[0].file, Some("src/main.rs".to_string()));
+        assert_eq!(todos[0].line, Some(42));
         assert_eq!(todos[0].priority, 9);
-        assert_eq!(todos[0].tag, "work");
+        assert_eq!(todos[0].tag, Some("work".to_string()));
     }
 
     #[test]
@@ -346,7 +346,7 @@ mod tests {
 
         clear_tags(&path).unwrap();
         let todos = get_todo_slice(&path, ListTag::All, "", false).unwrap();
-        assert_eq!(todos[0].tag, "NONE");
+        assert_eq!(todos[0].tag, None);
     }
 
     #[test]

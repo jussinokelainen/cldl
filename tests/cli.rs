@@ -115,7 +115,7 @@ fn list_commands_outputs_one_command_per_line() {
     assert!(lines.contains(&"add"));
     assert!(lines.contains(&"rename"));
     assert!(lines.contains(&"list"));
-    assert_eq!(lines.len(), 14);
+    assert_eq!(lines.len(), 13);
 }
 
 #[test]

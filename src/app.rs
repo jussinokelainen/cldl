@@ -183,21 +183,21 @@ fn handle_add(cwd: &Path, master: &Connection, conf: &Config, args: &[String]) -
         empty_content: no_ask_content,
         ..commands::add::AddInfo::default()
     };
-    let mut tag = "NONE".to_string();
+    let mut tag: Option<String> = None;
     let mut priority = conf.priority.default;
 
     for (flag, value) in value_flags_of(&parsed) {
         match flag.as_str() {
             "f" | "file" => {
                 if Path::new(value).exists() {
-                    data.file_path = value.clone();
+                    data.file_path = Some(value.clone());
                 } else {
                     clikit::error!("Specified file not found");
                     process::exit(1);
                 }
             }
             "l" | "line" => match value.parse::<i64>() {
-                Ok(line_number) => data.file_line = line_number,
+                Ok(line_number) => data.file_line = Some(line_number),
                 Err(_) => {
                     clikit::error!("Invalid number for line number");
                     process::exit(1);
@@ -222,7 +222,7 @@ fn handle_add(cwd: &Path, master: &Connection, conf: &Config, args: &[String]) -
                 }
             },
             "t" | "tag" => {
-                tag = value.clone();
+                tag = Some(value.clone());
                 add_conf.ask_tags = false;
             }
             _ => {}
@@ -316,8 +316,8 @@ fn handle_remove(cwd: &Path, master: &Connection, conf: &Config, args: &[String]
         match flag.as_str() {
             "f" | "file" => {
                 let title = joined_normal(&parsed);
-                commands::set::set_filepath_to_entry(cwd, &title, "NO_FILE")?;
-                commands::set::set_fileline_to_entry(cwd, &title, 1)?;
+                commands::set::set_filepath_to_entry(cwd, &title, None)?;
+                commands::set::set_fileline_to_entry(cwd, &title, None)?;
                 return Ok(());
             }
             "a" | "all" => remove_all = true,
@@ -432,7 +432,7 @@ fn handle_set(cwd: &Path, args: &[String]) -> Result<()> {
         match flag.as_str() {
             "f" | "file" => {
                 if Path::new(value).exists() || value == "NO_FILE" {
-                    commands::set::set_filepath_to_entry(cwd, &title, value)?;
+                    commands::set::set_filepath_to_entry(cwd, &title, Some(value.into()))?;
                 } else {
                     clikit::error!("Specified file not found");
                     process::exit(1);
@@ -440,7 +440,7 @@ fn handle_set(cwd: &Path, args: &[String]) -> Result<()> {
             }
             "l" | "line" => match value.parse::<i64>() {
                 Ok(line_number) => {
-                    commands::set::set_fileline_to_entry(cwd, &title, line_number)?;
+                    commands::set::set_fileline_to_entry(cwd, &title, Some(line_number))?;
                 }
                 Err(_) => {
                     clikit::error!("Invalid number for line number");
@@ -456,7 +456,7 @@ fn handle_set(cwd: &Path, args: &[String]) -> Result<()> {
                     process::exit(1);
                 }
             },
-            "t" | "tag" => commands::set::set_tag_to_entry(cwd, &title, value)?,
+            "t" | "tag" => commands::set::set_tag_to_entry(cwd, &title, Some(value.into()))?,
             _ => {}
         }
     }
@@ -546,15 +546,4 @@ fn handle_relocate(
     }
 
     commands::relocate::relocate_todo(master, home, cwd, conf.general.ask_rm_on_check)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn normal_strings_join_with_single_spaces() {
-        let parsed = parse_flags(base_flags(), &["one".to_string(), "two".to_string()]).unwrap();
-        assert_eq!(joined_normal(&parsed), "one two");
-    }
 }

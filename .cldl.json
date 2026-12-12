@@ -4,7 +4,7 @@
     "content": "possibly figure out autoindenting of added comment lines and come up with better text for the comment",
     "time": 1783789394,
     "priority": 4,
-    "tag": "NONE",
+    "tag": null,
     "file": "NO_FILE",
     "line": 1,
     "done": null
@@ -14,7 +14,7 @@
     "content": "Add a subcommand to list all the titles like the list_commands, so completion can be done for them aswell",
     "time": 1795105242,
     "priority": 10,
-    "tag": "NONE",
+    "tag": null,
     "file": "NO_FILE",
     "line": 1,
     "done": true
@@ -24,9 +24,19 @@
     "content": "add the ability to set all todos with the same tags as done",
     "time": 1795477262,
     "priority": 9,
-    "tag": "NONE",
+    "tag": null,
     "file": "NO_FILE",
     "line": 1,
     "done": true
+  },
+  {
+    "title": "clean up rm logic",
+    "content": "rm logic right now does tag removing and file removing in completely different places, make them both either do it in rm_todo or like removing a file is done now",
+    "time": 1797070848,
+    "priority": 15,
+    "tag": null,
+    "file": null,
+    "line": null,
+    "done": false
   }
 ]

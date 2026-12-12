@@ -18,7 +18,8 @@ pub const HELP_MAIN: &str = r#"Help for cldl:
       relocate             | Add todo missing from location list
       list, ls             | List all todo list entries
       add                  | Add new entry into todo list
-      rm, remove, done     | Remove todo list entry or entire list
+      rm, remove           | Remove todo list entry or entire list
+      done                 | Set todo as done
       edit                 | Edit an existing todo entry
       fix                  | Fixes the todo table, useful after breaking changes
       rename               | Change the title of a todo entry

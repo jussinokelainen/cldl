@@ -103,7 +103,10 @@ pub fn wordwrap(input: &str, limit: usize) -> String {
 ///
 /// Go also treats a leading dot as part of the extension, so `.bashrc` returns
 /// `.bashrc`, unlike `std::path::Path::extension`.
-pub fn go_filepath_ext(path: &str) -> String {
+pub fn go_filepath_ext(path: &Option<String>) -> String {
+    let Some(path) = path else {
+        return String::new();
+    };
     let name = path.rsplit('/').next().unwrap_or(path);
     match name.rfind('.') {
         Some(index) => name[index..].to_string(),
@@ -185,11 +188,11 @@ mod tests {
 
     #[test]
     fn go_extension_matches_dotfiles() {
-        assert_eq!(go_filepath_ext("src/main.rs"), ".rs");
-        assert_eq!(go_filepath_ext("archive.tar.gz"), ".gz");
-        assert_eq!(go_filepath_ext(".bashrc"), ".bashrc");
-        assert_eq!(go_filepath_ext("Makefile"), "");
-        assert_eq!(go_filepath_ext("dir.with.dot/file"), "");
+        assert_eq!(go_filepath_ext(&Some("src/main.rs".to_string())), ".rs");
+        assert_eq!(go_filepath_ext(&Some("archive.tar.gz".to_string())), ".gz");
+        assert_eq!(go_filepath_ext(&Some(".bashrc".to_string())), ".bashrc");
+        assert_eq!(go_filepath_ext(&Some("Makefile".to_string())), "");
+        assert_eq!(go_filepath_ext(&Some("dir.with.dot/file".to_string())), "");
     }
 
     #[test]

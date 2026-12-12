@@ -8,25 +8,13 @@ use crate::db::TODO_DB_FILE;
 use crate::json::{self, TodoStruct};
 use crate::{commands::init, config::AddConf, config::ColorConf, db, ui, util};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct AddInfo {
     pub priority: i64,
-    pub tag: String,
+    pub tag: Option<String>,
     pub empty_content: bool,
-    pub file_path: String,
-    pub file_line: i64,
-}
-
-impl Default for AddInfo {
-    fn default() -> Self {
-        Self {
-            priority: 0,
-            tag: "NONE".to_string(),
-            empty_content: false,
-            file_path: "NO_FILE".to_string(),
-            file_line: 1,
-        }
-    }
+    pub file_path: Option<String>,
+    pub file_line: Option<i64>,
 }
 
 /// Add a new todo with a title given as an argument, if the title is unique.
@@ -129,11 +117,12 @@ pub fn add_todo(
     let comment_prefix = util::line_comment_for_ext(&extension);
     let comment_line = format!(
         "{comment_prefix} CLDL-ENTRY: title: {title}, priority: {}, tag: {}",
-        data.priority, data.tag
+        data.priority,
+        data.tag.unwrap_or(String::from("NONE"))
     );
     let _ = util::insert_line(
-        Path::new(&data.file_path),
-        data.file_line - 1,
+        Path::new(&data.file_path.unwrap_or_default()),
+        data.file_line.unwrap_or(1) - 1,
         &comment_line,
     );
 
@@ -164,7 +153,7 @@ fn ask_priority(palette: &ui::Palette) -> i64 {
     }
 }
 
-fn ask_tag(palette: &ui::Palette) -> String {
+fn ask_tag(palette: &ui::Palette) -> Option<String> {
     loop {
         print!("{}Enter tag to be set for this entry:\x1b[0m ", palette.tag);
         let _ = std::io::stdout().flush();
@@ -179,9 +168,9 @@ fn ask_tag(palette: &ui::Palette) -> String {
 
         let answer = answer.trim().to_string();
         return if answer.is_empty() {
-            "NONE".to_string()
+            None
         } else {
-            answer
+            Some(answer)
         };
     }
 }

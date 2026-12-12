@@ -24,7 +24,7 @@ pub fn rm_todo(
             print!("{}", help::USAGE_RM);
             return Ok(());
         }
-        set::set_tag_to_entry(cwd, title, "NONE")?;
+        set::set_tag_to_entry(cwd, title, None)?;
         return Ok(());
     } else if rm_all {
         let db_path = json::local_json_path(cwd);

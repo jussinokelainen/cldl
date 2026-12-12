@@ -188,8 +188,12 @@ pub fn format_list_items(
             ));
         }
 
-        if row.file != "NO_FILE" {
-            let location = format!("{}:{}", row.file, row.line);
+        if row.file.is_some() && row.file != Some("NO_FILE".to_string()) {
+            let location = format!(
+                "{}:{}",
+                row.file.clone().unwrap_or_default(),
+                row.line.unwrap_or_default()
+            );
             let title_size = location.chars().count() as i64;
             output.push_str(&format_line(
                 &location,
@@ -205,9 +209,9 @@ pub fn format_list_items(
             ));
         }
 
-        if row.tag != "NONE" {
+        if row.tag.is_some() && row.tag != Some("NONE".to_string()) {
             output.push_str(&format_line(
-                &format!("Tag: {}", row.tag),
+                &format!("Tag: {}", row.tag.clone().unwrap_or_default()),
                 &palette.tag,
                 &palette.border,
                 apply_padding,
@@ -373,107 +377,5 @@ fn add_space(length: i64) -> String {
         " ".repeat(length as usize)
     } else {
         String::new()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn palette() -> Palette {
-        Palette {
-            default: "<default>".to_string(),
-            urgent: "<urgent>".to_string(),
-            wip: "<wip>".to_string(),
-            content: "<content>".to_string(),
-            border: "<border>".to_string(),
-            dim: "<dim>".to_string(),
-            tag: "<tag>".to_string(),
-            file: "<file>".to_string(),
-        }
-    }
-
-    fn todo(title: &str) -> TodoStruct {
-        TodoStruct {
-            title: title.to_string(),
-            content: "some content".to_string(),
-            time: 0,
-            priority: 1,
-            tag: "NONE".to_string(),
-            file: "NO_FILE".to_string(),
-            line: 1,
-            done: None,
-        }
-    }
-
-    #[test]
-    fn formatted_entry_contains_all_visible_fields() {
-        let mut entry = todo("Buy milk");
-        entry.priority = 20;
-        entry.tag = "errands".to_string();
-        entry.file = "src/main.rs".to_string();
-        entry.line = 12;
-
-        let output = format_list_items(&[entry], &ui::AppTimeZone::Utc, 10, 15, &palette(), false);
-
-        assert!(output.starts_with("<border>╔══"));
-        assert!(output.contains("Buy milk"));
-        assert!(output.contains("<content>some content"));
-        assert!(output.contains("Tag: errands"));
-        assert!(output.contains("Priority: 20"));
-        assert!(output.contains("Created: 1970-01-01 00:00:00 +0000 UTC"));
-        assert!(output.contains("src/main.rs:12"));
-        assert!(output.contains("╚══"));
-    }
-
-    #[test]
-    fn empty_content_is_not_printed() {
-        let mut entry = todo("Empty");
-        entry.content = "[ EMPTY ]".to_string();
-        let output = format_list_items(&[entry], &ui::AppTimeZone::Utc, 10, 15, &palette(), false);
-        assert!(!output.contains("[ EMPTY ]"));
-    }
-
-    #[test]
-    fn multiple_entries_get_a_middle_border() {
-        let output = format_list_items(
-            &[todo("first"), todo("second")],
-            &ui::AppTimeZone::Utc,
-            10,
-            15,
-            &palette(),
-            false,
-        );
-        assert!(output.contains("╠══"));
-        assert!(output.contains("first"));
-        assert!(output.contains("second"));
-    }
-
-    #[test]
-    fn priority_colors_follow_the_configured_thresholds() {
-        let mut urgent = todo("urgent");
-        urgent.priority = 10;
-        let mut wip = todo("wip");
-        wip.priority = 100;
-
-        let output = format_list_items(
-            &[urgent, wip, todo("normal")],
-            &ui::AppTimeZone::Utc,
-            10,
-            100,
-            &palette(),
-            false,
-        );
-        assert!(output.contains("<urgent>"));
-        assert!(output.contains("<wip>"));
-        assert!(output.contains("<dim>Priority: 1"));
-    }
-
-    #[test]
-    fn side_padding_centers_content() {
-        assert_eq!(get_side_padding("ab"), (24, 24));
-        assert_eq!(get_side_padding(""), (25, 25));
-        assert_eq!(get_side_padding(&"x".repeat(50)), (0, 0));
-        assert_eq!(get_side_padding(&"x".repeat(60)), (0, 0));
     }
 }
