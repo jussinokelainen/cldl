@@ -291,16 +291,14 @@ fn handle_list(
         }
     }
 
-    commands::list::list_todo(
-        master,
-        cwd,
-        conf,
+    let opts = commands::list::ListConf {
         pager,
-        filter_by_tag,
-        &tag,
+        filter: filter_by_tag,
+        tag,
         json,
         list_done,
-    )
+    };
+    commands::list::list_todo(master, cwd, conf, &opts)
 }
 
 fn handle_remove(cwd: &Path, master: &Connection, conf: &Config, args: &[String]) -> Result<()> {

@@ -10,17 +10,15 @@ use crate::util;
 
 const MAX_WIDTH: i64 = 50;
 
-#[allow(clippy::too_many_arguments)]
-pub fn list_todo(
-    master: &Connection,
-    cwd: &Path,
-    config: &Config,
-    pager: bool,
-    filter: ListTag,
-    tag: &str,
-    json: bool,
-    list_done: bool,
-) -> Result<()> {
+pub struct ListConf {
+    pub pager: bool,
+    pub filter: ListTag,
+    pub tag: String,
+    pub json: bool,
+    pub list_done: bool,
+}
+
+pub fn list_todo(master: &Connection, cwd: &Path, config: &Config, opts: &ListConf) -> Result<()> {
     let timezone = AppTimeZone::parse(&config.general.timezone)
         .map_err(|_| eyre!("Failed to parse timezone"))?;
     let urgent_priority = config.priority.urgent;
@@ -44,25 +42,25 @@ pub fn list_todo(
     }
 
     let db_path = json::local_json_path(cwd);
-    let todos = json::get_todo_slice(&db_path, filter, tag, list_done)?;
+    let todos = json::get_todo_slice(&db_path, opts.filter, &opts.tag, opts.list_done)?;
     if todos.is_empty() {
-        match filter {
-            ListTag::Only => clikit::info!("No entries with tag {tag}"),
-            ListTag::Except => clikit::info!("No entries without tag {tag}"),
+        match opts.filter {
+            ListTag::Only => clikit::info!("No entries with tag {}", opts.tag),
+            ListTag::Except => clikit::info!("No entries without tag {}", opts.tag),
             ListTag::All => clikit::info!("Todo list empty!"),
         }
         return Ok(());
     }
 
-    let pager = if json {
+    let pager = if opts.json {
         false
     } else if todos.len() == 1 {
-        !pager
+        !opts.pager
     } else {
-        pager
+        opts.pager
     };
 
-    let output = match json {
+    let output = match opts.json {
         false => format_list_items(
             &todos,
             &timezone,
