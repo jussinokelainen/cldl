@@ -320,10 +320,10 @@ mod tests {
 
         update_content(&path, "new content", "FIRST").unwrap();
         update_title(&path, "renamed", "FIRST").unwrap();
-        update_file(&path, "src/main.rs", "RENAMED").unwrap();
-        update_line(&path, 42, "Renamed").unwrap();
+        update_file(&path, Some(String::from("src/main.rs")), "RENAMED").unwrap();
+        update_line(&path, Some(42), "Renamed").unwrap();
         update_priority(&path, 9, "rEnAmEd").unwrap();
-        update_tag(&path, "work", "RENAMED").unwrap();
+        update_tag(&path, Some(String::from("work")), "RENAMED").unwrap();
 
         let todos = get_todo_slice(&path, ListTag::All, "", false).unwrap();
         assert_eq!(todos[0].title, "renamed");

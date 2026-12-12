@@ -11,22 +11,9 @@ pub fn rm_todo(
     cwd: &Path,
     title: &str,
     rm_all: bool,
-    rm_tag: bool,
     conf: &RmConf,
 ) -> Result<()> {
-    if rm_all && rm_tag {
-        let db_path = json::local_json_path(cwd);
-        clikit::info!("Clearing all tags in current todo list");
-        json::clear_tags(&db_path)?;
-        return Ok(());
-    } else if rm_tag {
-        if title.is_empty() {
-            print!("{}", help::USAGE_RM);
-            return Ok(());
-        }
-        set::set_tag_to_entry(cwd, title, None)?;
-        return Ok(());
-    } else if rm_all {
+    if rm_all {
         let db_path = json::local_json_path(cwd);
         if json::entry_count(&db_path)? != 0 {
             clikit::info!("The list is not empty!");
@@ -62,6 +49,23 @@ pub fn rm_todo(
         }
     }
 
+    Ok(())
+}
+
+/// Removes a tag from an entry with given title, or if rm_all is true,
+/// removes all tags from all todo entries
+pub fn remove_tag_from(cwd: &Path, title: &str, rm_all: bool) -> Result<()> {
+    if rm_all {
+        let db_path = json::local_json_path(cwd);
+        clikit::info!("Clearing all tags in current todo list");
+        json::clear_tags(&db_path)?;
+    } else {
+        if title.is_empty() {
+            print!("{}", help::USAGE_RM);
+            return Ok(());
+        }
+        set::set_tag_to_entry(cwd, title, None)?;
+    }
     Ok(())
 }
 

@@ -312,7 +312,7 @@ fn clearing_tags_works_for_a_single_entry_and_the_whole_list() {
 
     let output = environment.run(&["rm", "--tag", "first"]);
     assert_success(&output);
-    assert_contains(&output, "Setting tag of first to NONE");
+    assert_contains(&output, "Setting tag of first to null");
 
     let output = environment.run(&["rm", "--all", "--tag"]);
     assert_success(&output);

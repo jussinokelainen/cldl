@@ -311,19 +311,15 @@ fn handle_remove(cwd: &Path, master: &Connection, conf: &Config, args: &[String]
     flagset.add_flags(&["a", "all", "t", "tag", "f", "file"]);
     let parsed = parse_or_exit(flagset, args, help::USAGE_RM);
 
-    let mut remove_all = false;
-    let mut remove_tag = false;
+    let mut rm_all = false;
+    let mut rm_tag = false;
+    let mut rm_file = false;
 
     for flag in flags_of(&parsed) {
         match flag.as_str() {
-            "f" | "file" => {
-                let title = joined_normal(&parsed);
-                commands::set::set_filepath_to_entry(cwd, &title, None)?;
-                commands::set::set_fileline_to_entry(cwd, &title, None)?;
-                return Ok(());
-            }
-            "a" | "all" => remove_all = true,
-            "t" | "tag" => remove_tag = true,
+            "f" | "file" => rm_file = true,
+            "a" | "all" => rm_all = true,
+            "t" | "tag" => rm_tag = true,
             "h" | "help" => {
                 help::print_help(help::HELP_RM);
                 return Ok(());
@@ -332,8 +328,28 @@ fn handle_remove(cwd: &Path, master: &Connection, conf: &Config, args: &[String]
         }
     }
 
+    let mut op_done = false;
     let title = joined_normal(&parsed);
-    commands::rm::rm_todo(master, cwd, &title, remove_all, remove_tag, &conf.rm)
+    // Cannot be done in the match statement since --all might be set
+    // after this flag, and it might affect what the function does
+    if rm_tag {
+        commands::rm::remove_tag_from(cwd, &title, rm_all)?;
+        op_done = true
+    }
+    // This could be done in the match statement but for readability and
+    // consistency with removing tags it is not
+    if rm_file {
+        commands::set::set_filepath_to_entry(cwd, &title, None)?;
+        commands::set::set_fileline_to_entry(cwd, &title, None)?;
+        op_done = true;
+    }
+
+    // Only remove the todo if an operation wasn't already done
+    if !op_done {
+        commands::rm::rm_todo(master, cwd, &title, rm_all, &conf.rm)
+    } else {
+        Ok(())
+    }
 }
 
 fn handle_done(cwd: &Path, args: &[String]) -> Result<()> {
