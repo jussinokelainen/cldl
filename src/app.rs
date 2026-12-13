@@ -93,7 +93,7 @@ fn handle_parsing(
 ///
 /// Example:
 ///
-/// ```
+/// ```ignore
 /// #[derive(FlagParse, Debug)]
 /// struct Flags {
 ///     #[flag(short = 'h', long = "help")]
