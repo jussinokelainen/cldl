@@ -101,11 +101,18 @@ fn handle_parsing(
 /// struct Flags {
 ///     #[flag(short = 'h', long = "help")]
 ///     help: bool,
+///
+///     #[flag(short = 'c', long = "color")]
+///     color: Option<String>,
 /// }
 ///
-/// let parsed = parse_flags::<Flags>(&["--help".to_string()], help::USAGE_INIT);
+/// let parsed = parse_flags::<Flags>(
+///     &["--help".to_string(), "--color=always".to_string()],
+///     help::USAGE_INIT,
+/// );
 ///
 /// assert!(parsed.help);
+/// assert_eq!(parsed.color, Some("always".to_string()));
 /// ```
 pub fn parse_flags<T: FlagParse>(args: &[String], usage: &str) -> T {
     T::parse_from(&args.iter().map(String::as_str).collect::<Vec<_>>()).unwrap_or_else(|e| {

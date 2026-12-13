@@ -117,8 +117,8 @@ dependencies = [
 
 [[package]]
 name = "clikit"
-version = "0.2.0"
-source = "git+https://github.com/jussinokelainen/clikit?tag=0.2.0#d664d39df71c48c74b9968404957b6d003ce0bae"
+version = "0.2.1"
+source = "git+https://github.com/jussinokelainen/clikit?tag=0.2.1#71c607ddd31fc937646f1e52126c3656065c3e0c"
 dependencies = [
  "clikit-derive",
  "thiserror",
@@ -127,7 +127,7 @@ dependencies = [
 [[package]]
 name = "clikit-derive"
 version = "0.1.1"
-source = "git+https://github.com/jussinokelainen/clikit?tag=0.2.0#d664d39df71c48c74b9968404957b6d003ce0bae"
+source = "git+https://github.com/jussinokelainen/clikit?tag=0.2.1#71c607ddd31fc937646f1e52126c3656065c3e0c"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
