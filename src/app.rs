@@ -91,22 +91,23 @@ fn handle_parsing(
 
 /// Function to parse flags from a struct that derives FlagParse
 ///
-/// Example:
+/// # Examples:
 ///
-/// ```ignore
+/// ```
+/// # use cldl::help;
+/// # use cldl::app::parse_flags;
+/// # use clikit::FlagParse;
 /// #[derive(FlagParse, Debug)]
 /// struct Flags {
 ///     #[flag(short = 'h', long = "help")]
 ///     help: bool,
 /// }
 ///
-/// let parsed = parse_arg_struct::<Flags>(help::USAGE_INIT);
+/// let parsed = parse_flags::<Flags>(&["--help".to_string()], help::USAGE_INIT);
 ///
-/// if parsed.help {
-///     help::print_help(help::HELP_INIT)
-/// }
+/// assert!(parsed.help);
 /// ```
-fn parse_flags<T: FlagParse>(args: &[String], usage: &str) -> T {
+pub fn parse_flags<T: FlagParse>(args: &[String], usage: &str) -> T {
     T::parse_from(&args.iter().map(String::as_str).collect::<Vec<_>>()).unwrap_or_else(|e| {
         clikit::error!("{e}");
         help::print_help(usage);
