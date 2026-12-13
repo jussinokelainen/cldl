@@ -386,6 +386,8 @@ fn handle_edit(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
         help: bool,
         #[flag(short = 'k', long = "keep")]
         keep: bool,
+        #[flag(short = 'e', long = "empty")]
+        empty: bool,
 
         // Positional arguments
         #[positional]
@@ -404,7 +406,7 @@ fn handle_edit(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
     }
 
     let title = parsed.normal_str.join(" ");
-    commands::edit::edit_todo(cwd, &title, &edit_conf, &conf.colors)
+    commands::edit::edit_todo(cwd, &title, &edit_conf, &conf.colors, parsed.empty)
 }
 
 fn handle_set(cwd: &Path, args: &[String]) -> Result<()> {

@@ -5,7 +5,13 @@ use std::path::Path;
 use crate::config::{ColorConf, EditConf};
 use crate::{help, json, ui, util};
 
-pub fn edit_todo(cwd: &Path, title: &str, conf: &EditConf, colors: &ColorConf) -> Result<()> {
+pub fn edit_todo(
+    cwd: &Path,
+    title: &str,
+    conf: &EditConf,
+    colors: &ColorConf,
+    clear_content: bool,
+) -> Result<()> {
     let palette = ui::Palette::from_conf(colors).map_err(|message| eyre!("{message}"))?;
 
     if title.is_empty() {
@@ -21,6 +27,12 @@ pub fn edit_todo(cwd: &Path, title: &str, conf: &EditConf, colors: &ColorConf) -
             return Ok(());
         }
     };
+
+    if clear_content {
+        json::update_content(&db_path, "[ EMPTY ]", title)?;
+        clikit::ok!("Content removed for entry {title}");
+        return Ok(());
+    }
 
     let content = util::wordwrap(&content, 50);
     println!("{}Old content for {}:", palette.default, title);

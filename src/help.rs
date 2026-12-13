@@ -85,12 +85,13 @@ pub const HELP_CHECK: &str = r#"Help for cldl check:
     Checks all the saved locations of local todo lists and looks for locations
     that do not have the corresponding list files, and asks to delete them"#;
 
-pub const USAGE_EDIT: &str = "Usage: cldl edit [-h | --help] [-k | --keep] <title>\n    Use 'cldl edit --help' to see more\n";
+pub const USAGE_EDIT: &str = "Usage: cldl edit [-h | --help] [-k | --keep] [-e | --empty] <title>\n    Use 'cldl edit --help' to see more\n";
 
 pub const HELP_EDIT: &str = r#"Help for cldl edit:
     Available arguments:
         --help, -h  | Show this message
         --keep, -k  | Toggles the behavior of keeping on edit
+        --empty, -e | Removes content for entry with given title
 
     Edit an existing todo list entry with a given title. Can be configured
     to either keep the existing content or override it by default

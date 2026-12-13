@@ -47,7 +47,7 @@
     "tag": null,
     "file": null,
     "line": null,
-    "done": false
+    "done": true
   },
   {
     "title": "flag optimizations",
@@ -57,6 +57,16 @@
     "tag": "test",
     "file": null,
     "line": null,
-    "done": false
+    "done": true
+  },
+  {
+    "title": "empty content",
+    "content": "add the ability to empty a todo content with a flag",
+    "time": 1797170289,
+    "priority": 15,
+    "tag": null,
+    "file": null,
+    "line": null,
+    "done": true
   }
 ]
