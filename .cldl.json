@@ -38,5 +38,15 @@
     "file": null,
     "line": null,
     "done": true
+  },
+  {
+    "title": "path passing",
+    "content": "make passing paths consistent, right now some seem to take cwd, some take the full filepath.",
+    "time": 1797154259,
+    "priority": 8,
+    "tag": null,
+    "file": null,
+    "line": null,
+    "done": false
   }
 ]

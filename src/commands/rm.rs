@@ -52,6 +52,33 @@ pub fn rm_todo(
     Ok(())
 }
 
+pub fn remove_file_from(cwd: &Path, title: &str, rm_all: bool) -> Result<()> {
+    if rm_all {
+        let path = json::local_json_path(cwd);
+        let todos = json::get_todo_slice(&path, json::ListTag::All, "", false)?;
+        let mut path_res: Result<()> = Ok(());
+        let mut line_res: Result<()> = Ok(());
+        todos.iter().for_each(|t| {
+            path_res = set::set_filepath_to_entry(cwd, &t.title, None);
+            line_res = set::set_fileline_to_entry(cwd, &t.title, None);
+        });
+        if path_res.is_err() {
+            return path_res;
+        }
+        if line_res.is_err() {
+            return line_res;
+        }
+    } else {
+        if title.is_empty() {
+            print!("{}", help::USAGE_RM);
+            return Ok(());
+        }
+        set::set_filepath_to_entry(cwd, &title, None)?;
+        set::set_fileline_to_entry(cwd, &title, None)?;
+    }
+    Ok(())
+}
+
 /// Removes a tag from an entry with given title, or if rm_all is true,
 /// removes all tags from all todo entries
 pub fn remove_tag_from(cwd: &Path, title: &str, rm_all: bool) -> Result<()> {

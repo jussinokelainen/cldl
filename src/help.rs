@@ -170,7 +170,8 @@ pub const HELP_RM: &str = r#"Help for cldl rm:
         --all, -a   | Fully remove cldl list from current directory
         --tag, -t   | Remove the tag from an entry. If used together with
                     | --all, clears all tags in current list
-        --file, -f  | Clear the file set for an entry
+        --file, -f  | Clear the file set for an entry, or if used with --all,
+                    | removes lines and files from all undone entries
 
     Use 'cldl rm <title>' where <title> is the title
     for the list entry to be deleted."#;

@@ -339,8 +339,7 @@ fn handle_remove(cwd: &Path, master: &Connection, conf: &Config, args: &[String]
     // This could be done in the match statement but for readability and
     // consistency with removing tags it is not
     if rm_file {
-        commands::set::set_filepath_to_entry(cwd, &title, None)?;
-        commands::set::set_fileline_to_entry(cwd, &title, None)?;
+        commands::rm::remove_file_from(cwd, &title, rm_all)?;
         op_done = true;
     }
 
