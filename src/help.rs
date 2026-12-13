@@ -1,6 +1,6 @@
 use crate::ui;
 
-pub const MAIN_USAGE: &str =
+pub const USAGE_MAIN: &str =
     "Usage: cldl [-h | --help] <command> [<args>]\n    Use cldl --help to see available commands\n";
 
 pub const HELP_MAIN: &str = r#"Help for cldl:
@@ -203,7 +203,7 @@ pub const HELP_SET: &str = r#"Help for cldl set:
     Set various things in already existing entries should be simple"#;
 
 pub fn main_usage() {
-    print!("{MAIN_USAGE}");
+    print!("{USAGE_MAIN}");
 }
 
 pub fn print_help(message: &str) {

@@ -48,5 +48,15 @@
     "file": null,
     "line": null,
     "done": false
+  },
+  {
+    "title": "flag optimizations",
+    "content": "some optimizations can be done, atleast in handle_add tag can be declared with the correct value instantly",
+    "time": 1797162216,
+    "priority": 67,
+    "tag": "test",
+    "file": null,
+    "line": null,
+    "done": false
   }
 ]

@@ -1,4 +1,4 @@
-use clikit::flagger::{self, Arguments, Flagset};
+use clikit::FlagParse;
 use color_eyre::Result;
 use rusqlite::Connection;
 use std::path::Path;
@@ -31,6 +31,7 @@ pub fn run() -> Result<()> {
     handle_parsing(&home, &cwd, &master, conf, &args)
 }
 
+/// This function chooses the main logic of the whole program
 fn handle_parsing(
     home: &Path,
     cwd: &Path,
@@ -74,81 +75,54 @@ fn handle_parsing(
         _ => {}
     }
 
-    let parsed = match parse_flags(base_flags(), args) {
-        Ok(parsed) => parsed,
-        Err(_) => {
-            clikit::error!("Bad arguments");
-            help::main_usage();
-            process::exit(1);
-        }
-    };
-
-    if flags_of(&parsed).is_empty() && value_flags_of(&parsed).is_empty() {
-        clikit::error!("Bad arguments");
-        help::main_usage();
-        process::exit(1);
+    #[derive(FlagParse, Debug)]
+    struct Flags {
+        #[flag(short = 'h', long = "help")]
+        help: bool,
     }
 
-    if has_help(&parsed) {
+    let parsed = parse_flags::<Flags>(args, help::USAGE_MAIN);
+    if parsed.help {
         help::print_help(help::HELP_MAIN);
     }
 
     Ok(())
 }
 
-/// Returns a Flagset with -h and --help as normal flags
-fn base_flags() -> Flagset {
-    Flagset {
-        flags: Some(vec!["h", "help"]),
-        value_flags: None,
-        opt_flags: None,
-    }
-}
-
-fn parse_flags(
-    flagset: Flagset,
-    args: &[String],
-) -> Result<Arguments, clikit::flagger::FlaggerError> {
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    flagger::parse_args(flagset, Some(&args))
-}
-
-fn flags_of(arguments: &Arguments) -> &[String] {
-    arguments.flags.as_deref().unwrap_or(&[])
-}
-
-fn value_flags_of(arguments: &Arguments) -> &[(String, String)] {
-    arguments.value_flags.as_deref().unwrap_or(&[])
-}
-
-fn normal_of(arguments: &Arguments) -> &[String] {
-    arguments.normal_str.as_deref().unwrap_or(&[])
-}
-
-fn has_help(arguments: &Arguments) -> bool {
-    flags_of(arguments)
-        .iter()
-        .any(|flag| flag == "h" || flag == "help")
-}
-
-fn joined_normal(arguments: &Arguments) -> String {
-    normal_of(arguments).join(" ")
-}
-
-fn parse_or_exit(flagset: Flagset, args: &[String], usage: &str) -> Arguments {
-    match parse_flags(flagset, args) {
-        Ok(parsed) => parsed,
-        Err(_) => {
-            clikit::error!("Bad Arguments");
-            print!("{usage}");
-            process::exit(1);
-        }
-    }
+/// Function to parse flags from a struct that derives FlagParse
+///
+/// Example:
+///
+/// ```
+/// #[derive(FlagParse, Debug)]
+/// struct Flags {
+///     #[flag(short = 'h', long = "help")]
+///     help: bool,
+/// }
+///
+/// let parsed = parse_arg_struct::<Flags>(help::USAGE_INIT);
+///
+/// if parsed.help {
+///     help::print_help(help::HELP_INIT)
+/// }
+/// ```
+fn parse_flags<T: FlagParse>(args: &[String], usage: &str) -> T {
+    T::parse_from(&args.iter().map(String::as_str).collect::<Vec<_>>()).unwrap_or_else(|e| {
+        clikit::error!("{e}");
+        help::print_help(usage);
+        std::process::exit(1)
+    })
 }
 
 fn handle_init(cwd: &Path, master: &Connection, args: &[String]) -> Result<()> {
-    let parsed = parse_or_exit(base_flags(), args, help::USAGE_INIT);
-    if has_help(&parsed) {
+    #[derive(FlagParse, Debug)]
+    struct Flags {
+        #[flag(short = 'h', long = "help")]
+        help: bool,
+    }
+
+    let parsed = parse_flags::<Flags>(args, help::USAGE_INIT);
+    if parsed.help {
         help::print_help(help::HELP_INIT);
         return Ok(());
     }
@@ -157,63 +131,83 @@ fn handle_init(cwd: &Path, master: &Connection, args: &[String]) -> Result<()> {
 }
 
 fn handle_add(cwd: &Path, master: &Connection, conf: &Config, args: &[String]) -> Result<()> {
-    let mut flagset = base_flags();
-    flagset.add_flags(&["e", "empty"]);
-    flagset.add_value_flags(&["f", "file", "l", "line", "p", "priority", "t", "tag"]);
-    flagset.add_opt_flags(&["auto-init"]);
+    #[derive(FlagParse, Debug)]
+    struct Flags {
+        // Boolean flags
+        #[flag(short = 'h', long = "help")]
+        help: bool,
+        #[flag(short = 'e', long = "empty")]
+        empty: bool,
 
-    let parsed = parse_or_exit(flagset, args, help::USAGE_ADD);
+        // Value flags
+        #[flag(short = 'f', long = "file")]
+        file: Option<String>,
+        #[flag(short = 'l', long = "line")]
+        line: Option<String>,
+        #[flag(short = 'p', long = "priority")]
+        priority: Option<String>,
+        #[flag(short = 't', long = "tag")]
+        tag: Option<String>,
 
-    let mut add_conf = conf.add.clone();
-    let mut no_ask_content = false;
+        // Optional value flags
+        #[flag(long = "auto-init", optional_value)]
+        auto_init: Option<Option<String>>,
 
-    for flag in flags_of(&parsed) {
-        match flag.as_str() {
-            "h" | "help" => {
-                help::print_help(help::HELP_ADD);
-                return Ok(());
-            }
-            "e" | "empty" => no_ask_content = true,
-            "auto-init" => add_conf.auto_init = true,
-            _ => {}
-        }
+        // Positional arguments
+        #[positional]
+        normal_str: Vec<String>,
     }
 
+    let parsed = parse_flags::<Flags>(args, help::USAGE_ADD);
+    if parsed.help {
+        help::print_help(help::HELP_ADD);
+        return Ok(());
+    }
+
+    let mut add_conf = conf.add.clone();
+    add_conf.ask_tags = parsed.tag.is_none();
+
     let mut data = commands::add::AddInfo {
-        empty_content: no_ask_content,
+        empty_content: parsed.empty,
+        tag: parsed.tag,
         ..commands::add::AddInfo::default()
     };
-    let mut tag: Option<String> = None;
-    let mut priority = conf.priority.default;
 
-    for (flag, value) in value_flags_of(&parsed) {
-        match flag.as_str() {
-            "f" | "file" => {
-                if Path::new(value).exists() {
-                    data.file_path = Some(value.clone());
-                } else {
-                    clikit::error!("Specified file not found");
-                    process::exit(1);
-                }
+    if let Some(file) = parsed.file {
+        if Path::new(&file).exists() {
+            data.file_path = Some(file);
+        } else {
+            clikit::error!("Specified file not found");
+            process::exit(1);
+        }
+    }
+    if let Some(line) = parsed.line {
+        match line.parse::<i64>() {
+            Ok(num) => data.file_line = Some(num),
+            Err(_) => {
+                clikit::error!("Invalid number for line number");
+                process::exit(1);
             }
-            "l" | "line" => match value.parse::<i64>() {
-                Ok(line_number) => data.file_line = Some(line_number),
-                Err(_) => {
-                    clikit::error!("Invalid number for line number");
-                    process::exit(1);
-                }
-            },
-            "p" | "priority" => match value.parse::<i64>() {
-                Ok(new_priority) => {
-                    priority = new_priority;
-                    add_conf.ask_priority = false;
-                }
-                Err(_) => {
-                    clikit::error!("Priority value must be integer");
-                    return Ok(());
-                }
-            },
-            "auto-init" => match value.as_str() {
+        }
+    }
+    let mut priority = conf.priority.default;
+    if let Some(prio) = parsed.priority {
+        match prio.parse::<i64>() {
+            Ok(new_priority) => {
+                priority = new_priority;
+                add_conf.ask_priority = false;
+            }
+            Err(_) => {
+                clikit::error!("Priority value must be integer");
+                return Ok(());
+            }
+        }
+    }
+    data.priority = priority;
+
+    if let Some(init) = parsed.auto_init {
+        match init {
+            Some(value) => match value.as_str() {
                 "true" => add_conf.auto_init = true,
                 "false" => add_conf.auto_init = false,
                 _ => {
@@ -221,19 +215,11 @@ fn handle_add(cwd: &Path, master: &Connection, conf: &Config, args: &[String]) -
                     return Ok(());
                 }
             },
-            "t" | "tag" => {
-                tag = Some(value.clone());
-                add_conf.ask_tags = false;
-            }
-            _ => {}
+            None => add_conf.auto_init = true,
         }
     }
 
-    data.priority = priority;
-    data.tag = tag;
-    data.empty_content = no_ask_content;
-
-    let title = joined_normal(&parsed);
+    let title = parsed.normal_str.join(" ");
     commands::add::add_todo(master, cwd, &title, &add_conf, data, &conf.colors)
 }
 
@@ -244,59 +230,56 @@ fn handle_list(
     conf: &Config,
     args: &[String],
 ) -> Result<()> {
-    let mut flagset = base_flags();
-    flagset.add_flags(&["a", "all", "p", "pager", "j", "json", "d", "done"]);
-    flagset.add_value_flags(&["t", "tag", "e", "except"]);
+    #[derive(FlagParse, Debug)]
+    struct Flags {
+        // Boolean flags
+        #[flag(short = 'h', long = "help")]
+        help: bool,
+        #[flag(short = 'a', long = "all")]
+        all: bool,
+        #[flag(short = 'p', long = "pager")]
+        pager: bool,
+        #[flag(short = 'j', long = "json")]
+        json: bool,
+        #[flag(short = 'd', long = "done")]
+        done: bool,
 
-    let parsed = parse_or_exit(flagset, args, help::USAGE_LIST);
-
-    let mut list_all = false;
-    let mut pager = true;
-    let mut json = false;
-    let mut list_done = false;
-
-    for flag in flags_of(&parsed) {
-        match flag.as_str() {
-            "d" | "done" => list_done = true,
-            "p" | "pager" => pager = false,
-            "j" | "json" => json = true,
-            "a" | "all" => list_all = true,
-            "h" | "help" => {
-                help::print_help(help::HELP_LIST);
-                return Ok(());
-            }
-            _ => {}
-        }
+        // Value flags
+        #[flag(short = 't', long = "tag")]
+        tag_only: Option<String>,
+        #[flag(short = 'e', long = "except")]
+        tag_except: Option<String>,
     }
 
-    if list_all {
+    let parsed = parse_flags::<Flags>(args, help::USAGE_LIST);
+    if parsed.help {
+        help::print_help(help::HELP_LIST);
+        return Ok(());
+    }
+
+    if parsed.all {
         // Default pager behavior is the opposite for location lists.
-        commands::list::list_locations(home, master, &conf.colors, !pager)?;
+        commands::list::list_locations(home, master, &conf.colors, parsed.pager)?;
         return Ok(());
     }
 
     let mut filter_by_tag = ListTag::All;
     let mut tag = String::new();
-    for (flag, value) in value_flags_of(&parsed) {
-        match flag.as_str() {
-            "t" | "tag" => {
-                filter_by_tag = ListTag::Only;
-                tag = value.clone();
-            }
-            "e" | "except" => {
-                filter_by_tag = ListTag::Except;
-                tag = value.clone();
-            }
-            _ => {}
-        }
+    if let Some(except) = parsed.tag_except {
+        filter_by_tag = ListTag::Except;
+        tag = except;
+    }
+    if let Some(only) = parsed.tag_only {
+        filter_by_tag = ListTag::Only;
+        tag = only;
     }
 
     let opts = commands::list::ListConf {
-        pager,
+        pager: !parsed.pager,
         filter: filter_by_tag,
         tag,
-        json,
-        list_done,
+        json: parsed.json,
+        list_done: parsed.done,
     };
     commands::list::list_todo(master, cwd, conf, &opts)
 }
@@ -307,45 +290,44 @@ fn handle_remove(cwd: &Path, master: &Connection, conf: &Config, args: &[String]
         return Ok(());
     }
 
-    let mut flagset = base_flags();
-    flagset.add_flags(&["a", "all", "t", "tag", "f", "file"]);
-    let parsed = parse_or_exit(flagset, args, help::USAGE_RM);
+    #[derive(FlagParse, Debug)]
+    struct Flags {
+        // Boolean flags
+        #[flag(short = 'h', long = "help")]
+        help: bool,
+        #[flag(short = 'a', long = "all")]
+        all: bool,
+        #[flag(short = 't', long = "tag")]
+        tag: bool,
+        #[flag(short = 'f', long = "file")]
+        file: bool,
 
-    let mut rm_all = false;
-    let mut rm_tag = false;
-    let mut rm_file = false;
+        // Positional arguments
+        #[positional]
+        normal_str: Vec<String>,
+    }
 
-    for flag in flags_of(&parsed) {
-        match flag.as_str() {
-            "f" | "file" => rm_file = true,
-            "a" | "all" => rm_all = true,
-            "t" | "tag" => rm_tag = true,
-            "h" | "help" => {
-                help::print_help(help::HELP_RM);
-                return Ok(());
-            }
-            _ => {}
-        }
+    let parsed = parse_flags::<Flags>(args, help::USAGE_RM);
+    if parsed.help {
+        help::print_help(help::HELP_RM);
+        return Ok(());
     }
 
     let mut op_done = false;
-    let title = joined_normal(&parsed);
-    // Cannot be done in the match statement since --all might be set
-    // after this flag, and it might affect what the function does
-    if rm_tag {
-        commands::rm::remove_tag_from(cwd, &title, rm_all)?;
+    let title = parsed.normal_str.join(" ");
+
+    if parsed.tag {
+        commands::rm::remove_tag_from(cwd, &title, parsed.all)?;
         op_done = true
     }
-    // This could be done in the match statement but for readability and
-    // consistency with removing tags it is not
-    if rm_file {
-        commands::rm::remove_file_from(cwd, &title, rm_all)?;
+    if parsed.file {
+        commands::rm::remove_file_from(cwd, &title, parsed.all)?;
         op_done = true;
     }
 
     // Only remove the todo if an operation wasn't already done
     if !op_done {
-        commands::rm::rm_todo(master, cwd, &title, rm_all, &conf.rm)
+        commands::rm::rm_todo(master, cwd, &title, parsed.all, &conf.rm)
     } else {
         Ok(())
     }
@@ -356,42 +338,40 @@ fn handle_done(cwd: &Path, args: &[String]) -> Result<()> {
         clikit::error!("No todo exists in current directory!");
         return Ok(());
     }
+    #[derive(FlagParse, Debug)]
+    struct Flags {
+        // Boolean flags
+        #[flag(short = 'h', long = "help")]
+        help: bool,
+        #[flag(short = 'c', long = "clear")]
+        clear: bool,
+        #[flag(short = 'u', long = "undo")]
+        undo: bool,
+        #[flag(short = 't', long = "tag")]
+        tag: Option<String>,
 
-    let mut flagset = base_flags();
-    flagset.add_flags(&["c", "clear", "u", "undo"]);
-    flagset.add_value_flags(&["t", "tag"]);
-    let parsed = parse_or_exit(flagset, args, help::USAGE_DONE);
-    // Goal 'done' value of the entry, declared as mut here since
-    // --undone might set it to false.
-    let mut wanted_value = true;
-
-    for flag in flags_of(&parsed) {
-        match flag.as_str() {
-            "u" | "undone" => wanted_value = false,
-            "c" | "clear" => {
-                commands::done::clear_done_todos(cwd)?;
-                return Ok(());
-            }
-            "h" | "help" => {
-                help::print_help(help::HELP_DONE);
-                return Ok(());
-            }
-            _ => {}
-        }
+        // Positional arguments
+        #[positional]
+        normal_str: Vec<String>,
     }
 
-    for (flag, value) in value_flags_of(&parsed) {
-        match flag.as_str() {
-            "t" | "tag" => {
-                commands::done::set_tag_as_done(cwd, value)?;
-                return Ok(());
-            }
-            _ => {}
-        }
+    let parsed = parse_flags::<Flags>(args, help::USAGE_DONE);
+    if parsed.help {
+        help::print_help(help::HELP_DONE);
+        return Ok(());
     }
 
-    let title = joined_normal(&parsed);
-    commands::done::set_done_value(cwd, &title, wanted_value)
+    if parsed.clear {
+        commands::done::clear_done_todos(cwd)?;
+        return Ok(());
+    }
+    if let Some(tag) = parsed.tag {
+        commands::done::set_tag_as_done(cwd, &tag)?;
+        return Ok(());
+    }
+
+    let title = parsed.normal_str.join(" ");
+    commands::done::set_done_value(cwd, &title, !parsed.undo)
 }
 
 fn handle_edit(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
@@ -399,28 +379,31 @@ fn handle_edit(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
         clikit::error!("No todo exists in current directory!");
         return Ok(());
     }
+    #[derive(FlagParse, Debug)]
+    struct Flags {
+        // Boolean flags
+        #[flag(short = 'h', long = "help")]
+        help: bool,
+        #[flag(short = 'k', long = "keep")]
+        keep: bool,
 
-    let mut flagset = base_flags();
-    flagset.add_flags(&["k", "keep"]);
-    let parsed = parse_or_exit(flagset, args, help::USAGE_EDIT);
-
-    let mut edit_conf = conf.edit.clone();
-    for flag in flags_of(&parsed) {
-        match flag.as_str() {
-            "k" | "keep" => edit_conf.keep_content = !edit_conf.keep_content,
-            "h" | "help" => {
-                help::print_help(help::HELP_EDIT);
-                return Ok(());
-            }
-            _ => {
-                clikit::error!("Bad Arguments");
-                print!("{}", help::USAGE_EDIT);
-                process::exit(1);
-            }
-        }
+        // Positional arguments
+        #[positional]
+        normal_str: Vec<String>,
     }
 
-    let title = joined_normal(&parsed);
+    let parsed = parse_flags::<Flags>(args, help::USAGE_EDIT);
+    if parsed.help {
+        help::print_help(help::HELP_EDIT);
+        return Ok(());
+    }
+
+    let mut edit_conf = conf.edit.clone();
+    if parsed.keep {
+        edit_conf.keep_content = !edit_conf.keep_content;
+    }
+
+    let title = parsed.normal_str.join(" ");
     commands::edit::edit_todo(cwd, &title, &edit_conf, &conf.colors)
 }
 
@@ -430,52 +413,80 @@ fn handle_set(cwd: &Path, args: &[String]) -> Result<()> {
         return Ok(());
     }
 
-    let mut flagset = base_flags();
-    flagset.add_value_flags(&["f", "file", "l", "line", "p", "priority", "t", "tag"]);
-    let parsed = parse_or_exit(flagset, args, help::USAGE_SET);
+    #[derive(FlagParse, Debug)]
+    struct Flags {
+        // Boolean flags
+        #[flag(short = 'h', long = "help")]
+        help: bool,
 
-    if flags_of(&parsed).is_empty() && value_flags_of(&parsed).is_empty() {
-        print!("{}", help::USAGE_SET);
-        process::exit(1);
+        // Value flags
+        #[flag(short = 'f', long = "file")]
+        file: Option<String>,
+        #[flag(short = 'l', long = "line")]
+        line: Option<String>,
+        #[flag(short = 'p', long = "priority")]
+        priority: Option<String>,
+        #[flag(short = 't', long = "tag")]
+        tag: Option<String>,
+
+        // Positional arguments
+        #[positional]
+        normal_str: Vec<String>,
     }
 
-    if has_help(&parsed) {
+    let parsed = parse_flags::<Flags>(args, help::USAGE_SET);
+    if parsed.help {
         help::print_help(help::HELP_SET);
         return Ok(());
     }
 
-    let title = joined_normal(&parsed);
-    for (flag, value) in value_flags_of(&parsed) {
-        match flag.as_str() {
-            "f" | "file" => {
-                if Path::new(value).exists() || value == "NO_FILE" {
-                    commands::set::set_filepath_to_entry(cwd, &title, Some(value.into()))?;
-                } else {
-                    clikit::error!("Specified file not found");
-                    process::exit(1);
-                }
-            }
-            "l" | "line" => match value.parse::<i64>() {
-                Ok(line_number) => {
-                    commands::set::set_fileline_to_entry(cwd, &title, Some(line_number))?;
-                }
-                Err(_) => {
-                    clikit::error!("Invalid number for line number");
-                    process::exit(1);
-                }
-            },
-            "p" | "priority" => match value.parse::<i64>() {
-                Ok(new_priority) => {
-                    commands::set::edit_priority(cwd, &title, new_priority)?;
-                }
-                Err(_) => {
-                    clikit::error!("Invalid number for flag priority");
-                    process::exit(1);
-                }
-            },
-            "t" | "tag" => commands::set::set_tag_to_entry(cwd, &title, Some(value.into()))?,
-            _ => {}
+    let mut op_done = false;
+    let title = parsed.normal_str.join(" ");
+
+    if let Some(file) = parsed.file {
+        op_done = true;
+        if Path::new(&file).exists() {
+            commands::set::set_filepath_to_entry(cwd, &title, Some(file))?;
+        } else {
+            clikit::error!("Specified file not found");
+            process::exit(1);
         }
+    }
+
+    if let Some(line) = parsed.line {
+        op_done = true;
+        match line.parse::<i64>() {
+            Ok(line_number) => {
+                commands::set::set_fileline_to_entry(cwd, &title, Some(line_number))?;
+            }
+            Err(_) => {
+                clikit::error!("Invalid number for line number");
+                process::exit(1);
+            }
+        }
+    }
+
+    if let Some(priority) = parsed.priority {
+        op_done = true;
+        match priority.parse::<i64>() {
+            Ok(new_priority) => {
+                commands::set::edit_priority(cwd, &title, new_priority)?;
+            }
+            Err(_) => {
+                clikit::error!("Invalid number for flag priority");
+                process::exit(1);
+            }
+        }
+    }
+    if let Some(tag) = parsed.tag {
+        op_done = true;
+        commands::set::set_tag_to_entry(cwd, &title, Some(tag))?;
+    }
+
+    // If none of the above were executed, print usage
+    if !op_done {
+        print!("{}", help::USAGE_SET);
+        process::exit(1);
     }
 
     Ok(())
@@ -487,13 +498,24 @@ fn handle_rename(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {
         return Ok(());
     }
 
-    let parsed = parse_or_exit(base_flags(), args, help::USAGE_RENAME);
-    if has_help(&parsed) {
+    #[derive(FlagParse, Debug)]
+    struct Flags {
+        // Boolean flags
+        #[flag(short = 'h', long = "help")]
+        help: bool,
+
+        // Positional arguments
+        #[positional]
+        normal_str: Vec<String>,
+    }
+
+    let parsed = parse_flags::<Flags>(args, help::USAGE_RENAME);
+    if parsed.help {
         help::print_help(help::HELP_RENAME);
         return Ok(());
     }
 
-    let title = joined_normal(&parsed);
+    let title = parsed.normal_str.join(" ");
     commands::rename::rename_todo(cwd, &title, &conf.colors)
 }
 
@@ -503,8 +525,14 @@ fn handle_fix(cwd: &Path, args: &[String], default_priority: i64) -> Result<()> 
         return Ok(());
     }
 
-    let parsed = parse_or_exit(base_flags(), args, help::USAGE_FIX);
-    if has_help(&parsed) {
+    #[derive(FlagParse, Debug)]
+    struct Flags {
+        #[flag(short = 'h', long = "help")]
+        help: bool,
+    }
+
+    let parsed = parse_flags::<Flags>(args, help::USAGE_FIX);
+    if parsed.help {
         help::print_help(help::HELP_FIX);
         return Ok(());
     }
@@ -513,34 +541,40 @@ fn handle_fix(cwd: &Path, args: &[String], default_priority: i64) -> Result<()> 
 }
 
 fn handle_check(home: &Path, master: &Connection, conf: &Config, args: &[String]) -> Result<()> {
-    let mut flagset = base_flags();
-    flagset.add_flags(&["no-confirm", "directories", "d", "verbose", "v"]);
-    let parsed = parse_or_exit(flagset, args, help::USAGE_CHECK);
+    #[derive(FlagParse, Debug)]
+    struct Flags {
+        // Boolean flags
+        #[flag(short = 'h', long = "help")]
+        help: bool,
+        #[flag(long = "no-confirm")]
+        no_confirm: bool,
+        #[flag(short = "d", long = "directories")]
+        directories: bool,
+        #[flag(short = "v", long = "verbose")]
+        verbose: bool,
+    }
+
+    let parsed = parse_flags::<Flags>(args, help::USAGE_CHECK);
+    if parsed.help {
+        help::print_help(help::HELP_CHECK);
+        return Ok(());
+    }
 
     let mut general = conf.general.clone();
-    let mut check_directories = false;
-    let mut verbose_check = false;
 
-    for flag in flags_of(&parsed) {
-        match flag.as_str() {
-            "h" | "help" => {
-                help::print_help(help::HELP_CHECK);
-                return Ok(());
-            }
-            "no-confirm" => general.ask_rm_on_check = false,
-            "directories" | "d" => check_directories = true,
-            "verbose" | "v" => verbose_check = true,
-            _ => {}
-        }
+    // Only change the value if the flag was given,
+    // otherwise use the config option
+    if parsed.no_confirm {
+        general.ask_rm_on_check = false
     }
 
     commands::check::check_todos(
         master,
         home,
         general.ask_rm_on_check,
-        check_directories,
+        parsed.directories,
         &general.checkdirs,
-        verbose_check,
+        parsed.verbose,
     )
 }
 
@@ -551,8 +585,14 @@ fn handle_relocate(
     conf: &Config,
     args: &[String],
 ) -> Result<()> {
-    let parsed = parse_or_exit(base_flags(), args, help::USAGE_RELOCATE);
-    if has_help(&parsed) {
+    #[derive(FlagParse, Debug)]
+    struct Flags {
+        #[flag(short = 'h', long = "help")]
+        help: bool,
+    }
+
+    let parsed = parse_flags::<Flags>(args, help::USAGE_RELOCATE);
+    if parsed.help {
         help::print_help(help::HELP_RELOCATE);
         return Ok(());
     }
