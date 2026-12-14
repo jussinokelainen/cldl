@@ -68,5 +68,15 @@
     "file": null,
     "line": null,
     "done": true
+  },
+  {
+    "title": "protected tags",
+    "content": "Add a config option to specify protected tags so that when a todo entry has one of those tags it cannot be removed",
+    "time": 1797265619,
+    "priority": 15,
+    "tag": null,
+    "file": null,
+    "line": null,
+    "done": true
   }
 ]

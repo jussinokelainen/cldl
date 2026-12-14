@@ -5,7 +5,7 @@ use std::path::Path;
 use std::process;
 
 use crate::commands;
-use crate::config::Config;
+use crate::config::{Config, RmConf};
 use crate::json::{self, ListTag};
 use crate::{db, help, util};
 
@@ -64,7 +64,7 @@ fn handle_parsing(
         "list" | "ls" => return handle_list(home, cwd, master, &conf, &args[1..]),
         "add" => return handle_add(cwd, master, &conf, &args[1..]),
         "rm" | "remove" => return handle_remove(cwd, master, &conf, &args[1..]),
-        "done" => return handle_done(cwd, &args[1..]),
+        "done" => return handle_done(cwd, &args[1..], &conf.rm),
         "edit" => return handle_edit(cwd, &conf, &args[1..]),
         "set" => return handle_set(cwd, &args[1..]),
         "rename" => return handle_rename(cwd, &conf, &args[1..]),
@@ -120,6 +120,19 @@ pub fn parse_flags<T: FlagParse>(args: &[String], usage: &str) -> T {
         help::print_help(usage);
         std::process::exit(1)
     })
+}
+
+fn has_protected_tag(cwd: &Path, title: &str, conf: &RmConf) -> bool {
+    let path = json::local_json_path(cwd);
+    if let Ok(some_tag) = json::get_tag(&path, title)
+        && let Some(tag) = some_tag
+    {
+        let found = conf.protected_tags.iter().find(|t| t.to_string() == tag);
+        if found.is_some() {
+            return true;
+        }
+    }
+    false
 }
 
 fn handle_init(cwd: &Path, master: &Connection, args: &[String]) -> Result<()> {
@@ -335,13 +348,18 @@ fn handle_remove(cwd: &Path, master: &Connection, conf: &Config, args: &[String]
 
     // Only remove the todo if an operation wasn't already done
     if !op_done {
-        commands::rm::rm_todo(master, cwd, &title, parsed.all, &conf.rm)
+        if has_protected_tag(cwd, &title, &conf.rm) {
+            clikit::warn!("Tried to remove entry with protected tag!")
+        } else {
+            commands::rm::rm_todo(master, cwd, &title, parsed.all, &conf.rm)?;
+        }
+        Ok(())
     } else {
         Ok(())
     }
 }
 
-fn handle_done(cwd: &Path, args: &[String]) -> Result<()> {
+fn handle_done(cwd: &Path, args: &[String], conf: &RmConf) -> Result<()> {
     if !json::todo_exists(cwd) {
         clikit::error!("No todo exists in current directory!");
         return Ok(());
@@ -379,7 +397,12 @@ fn handle_done(cwd: &Path, args: &[String]) -> Result<()> {
     }
 
     let title = parsed.normal_str.join(" ");
-    commands::done::set_done_value(cwd, &title, !parsed.undo)
+    if has_protected_tag(cwd, &title, conf) {
+        clikit::info!("Tried to set entry with protected tag as done")
+    } else {
+        commands::done::set_done_value(cwd, &title, !parsed.undo)?;
+    }
+    Ok(())
 }
 
 fn handle_edit(cwd: &Path, conf: &Config, args: &[String]) -> Result<()> {

@@ -224,6 +224,14 @@ pub fn update_priority(path: &Path, priority: i64, title: &str) -> Result<usize>
     Ok(edited_count)
 }
 
+pub fn get_tag(path: &Path, title: &str) -> Result<Option<String>> {
+    let todos = read_json(path)?;
+    if let Some(todo) = todos.iter().find(|t| t.title == title) {
+        return Ok(todo.tag.to_owned());
+    }
+    Ok(None)
+}
+
 pub fn update_tag(path: &Path, tag: Option<String>, title: &str) -> Result<usize> {
     let mut todos = read_json(path)?;
     let mut edited_count = 0;

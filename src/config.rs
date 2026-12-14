@@ -48,6 +48,7 @@ pub struct PriorityConf {
 pub struct RmConf {
     pub ask_full: bool,
     pub always_confirm_full: bool,
+    pub protected_tags: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -88,6 +89,7 @@ impl Default for RmConf {
         Self {
             ask_full: false,
             always_confirm_full: true,
+            protected_tags: Vec::new(),
         }
     }
 }

@@ -19,6 +19,7 @@ in_progress = 100
 [rm]
 ask_full            = false
 always_confirm_full = true
+protected_tags      = []
 
 [colors]
 default = "#99FFFF"
