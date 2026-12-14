@@ -1,6 +1,6 @@
 # Maintainer: Jussi Nokelainen <jussinoke@gmail.com>
 pkgname='cldl-git'
-pkgver=r35.2406a84
+pkgver=r37.104fcf8
 pkgrel=1
 pkgdesc='Directory based cli todo lists'
 arch=('x86_64')
@@ -28,5 +28,6 @@ package() {
 	cd "$pkgname"
 	install -Dm755 target/release/cldl "$pkgdir/usr/bin/cldl"
 	install -Dm644 default_config.toml "$pkgdir/usr/share/cldl/default_config.toml"
+	install -Dm644 completion.bash "$pkgdir/usr/share/bash-completion/completions/cldl"
 	install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

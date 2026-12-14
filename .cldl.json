@@ -5,8 +5,8 @@
     "time": 1783789394,
     "priority": 4,
     "tag": null,
-    "file": null,
-    "line": null,
+    "file": "src/util.rs",
+    "line": 148,
     "done": null
   },
   {
